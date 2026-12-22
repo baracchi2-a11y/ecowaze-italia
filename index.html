@@ -1,0 +1,2910 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="EcoWaze" />
+  <meta name="theme-color" content="#0077B6" />
+  <meta name="description" content="Calcola e confronta consumi reali, costo carburante e pedaggi autostradali in Italia per ogni veicolo, con apertura diretta su Waze." />
+  <title>EcoWaze Italia — Consumi Reali &amp; Pedaggi</title>
+
+  <!-- Icons & PWA Manifest -->
+  <link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon-64.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.json" />
+
+  <style>
+    /* =====================================================================
+       1. DESIGN TOKENS & TEMI DINAMICI (LIGHT / DARK + BRAND VEICOLO)
+       ===================================================================== */
+    :root {
+      --bg: #F2F2F7;
+      --surface: #FFFFFF;
+      --surface-2: #F7F7FA;
+      --text: #111827;
+      --text-2: #52525B;
+      --text-3: #71717A;
+      --border: rgba(17, 24, 39, 0.10);
+      --border-strong: rgba(17, 24, 39, 0.16);
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+      --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.16);
+
+      /* Brand default: Toyota Yaris Hybrid */
+      --accent: #0077B6;
+      --accent-2: #06B6D4;
+      --accent-soft: rgba(0, 119, 182, 0.12);
+      --accent-border: rgba(0, 119, 182, 0.35);
+      --accent-text: #FFFFFF;
+
+      --ok: #16A34A;
+      --ok-soft: rgba(22, 163, 74, 0.12);
+      --warn: #D97706;
+      --warn-soft: rgba(217, 119, 6, 0.13);
+      --danger: #DC2626;
+      --waze: #0099FF;
+      --waze-bg: #33CCFF;
+
+      --radius: 16px;
+      --radius-sm: 12px;
+      --radius-pill: 999px;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #000000;
+      --surface: #1C1C1E;
+      --surface-2: #2C2C2E;
+      --text: #F5F5F7;
+      --text-2: #AEAEB2;
+      --text-3: #8E8E93;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.40);
+      --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Reset & Regole critiche mobile-first */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      margin: 0;
+      padding: 0;
+      -webkit-text-size-adjust: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.4;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    body {
+      background-image: radial-gradient(circle at 85% 0%, var(--accent-soft), transparent 46%);
+      background-attachment: fixed;
+      min-height: 100vh;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    button, input, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    /* =====================================================================
+       2. LAYOUT PRINCIPALE SINGOLA COLONNA
+       ===================================================================== */
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: calc(10px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* HEADER */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 2px 2px;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .app-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: #0D1625;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(13, 22, 37, 0.28);
+    }
+
+    .app-icon img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .brand-titles {
+      min-width: 0;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      flex-shrink: 0;
+      border: 1px solid var(--accent-border);
+    }
+
+    .app-subtitle {
+      margin: 1px 0 0;
+      font-size: 12px;
+      color: var(--text-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+      box-shadow: var(--shadow);
+      position: relative;
+    }
+
+    .fav-dot {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: none;
+    }
+
+    .fav-dot.show {
+      display: block;
+    }
+
+    /* CARD BASE */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-overflow-visible {
+      overflow: visible;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      margin: 0 0 8px 2px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* =====================================================================
+       3. SELETTORE VEICOLI (2 CARD SIDE-BY-SIDE SU IPHONE)
+       ===================================================================== */
+    .vehicles-scroll {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      padding: 2px 1px 6px;
+      scrollbar-width: none;
+    }
+
+    .vehicles-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .vehicle-card {
+      flex: 0 0 calc(50% - 5px);
+      min-width: 158px;
+      scroll-snap-align: start;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 11px;
+      text-align: left;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      transition: border-color 0.2s ease, transform 0.15s ease, background 0.2s ease;
+    }
+
+    .vehicle-card.active {
+      border-color: var(--accent);
+      background: linear-gradient(155deg, var(--surface) 40%, var(--accent-soft) 100%);
+    }
+
+    .vehicle-watermark {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 62px;
+      height: 62px;
+      opacity: 0.12;
+      pointer-events: none;
+      color: var(--accent);
+    }
+
+    .vehicle-card.active .vehicle-watermark {
+      opacity: 0.20;
+    }
+
+    .vehicle-check {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .vehicle-card.active .vehicle-check {
+      display: flex;
+    }
+
+    .v-fuel-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--text-2);
+      margin-bottom: 6px;
+    }
+
+    .v-name {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.22;
+      margin: 0 18px 2px 0;
+    }
+
+    .v-sub {
+      font-size: 11px;
+      color: var(--text-3);
+      margin: 0 0 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .v-avg-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-top: 1px solid var(--border);
+      padding-top: 7px;
+      font-size: 11.5px;
+    }
+
+    .v-avg-main {
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .v-avg-kml {
+      color: var(--text-3);
+      font-size: 11px;
+    }
+
+    .vehicle-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .btn-soft {
+      min-height: 40px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 10px;
+    }
+
+    .btn-soft.accent-outline {
+      color: var(--accent);
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+    }
+
+    /* =====================================================================
+       4. TRIP PLANNER & AUTOCOMPLETE (CRITICO: OVERFLOW VISIBLE)
+       ===================================================================== */
+    .planner-card {
+      overflow: visible;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+    }
+
+    .input-wrap {
+      position: relative;
+      z-index: 20;
+    }
+
+    .input-wrap.is-active {
+      z-index: 60;
+    }
+
+    .input-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-3);
+      margin: 0 0 4px 2px;
+    }
+
+    .field-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      min-height: 48px;
+      padding: 0 10px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .field-box:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+      background: var(--surface);
+    }
+
+    .dot-origin {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #16A34A;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.22);
+      flex-shrink: 0;
+    }
+
+    .dot-dest {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+      flex-shrink: 0;
+    }
+
+    .field-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      padding: 10px 0;
+    }
+
+    .field-input::placeholder {
+      color: var(--text-3);
+      font-weight: 500;
+    }
+
+    .field-mini-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-3);
+      flex-shrink: 0;
+    }
+
+    .field-mini-btn:hover {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    .swap-row {
+      display: flex;
+      justify-content: center;
+      margin: -4px 0 -8px;
+      position: relative;
+      z-index: 30;
+    }
+
+    .btn-swap {
+      min-height: 32px;
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-2);
+      box-shadow: var(--shadow);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Dropdown Autocomplete */
+    .ac-dropdown {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      z-index: 120;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-lg);
+      max-height: 260px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: none;
+    }
+
+    .ac-dropdown.open {
+      display: block;
+    }
+
+    .ac-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 11px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      min-height: 48px;
+      background: var(--surface);
+    }
+
+    .ac-item:last-child {
+      border-bottom: none;
+    }
+
+    .ac-item:active,
+    .ac-item:hover {
+      background: var(--surface-2);
+    }
+
+    .ac-main {
+      min-width: 0;
+    }
+
+    .ac-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .ac-sub {
+      font-size: 11.5px;
+      color: var(--text-3);
+      margin-top: 1px;
+    }
+
+    .ac-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-soft);
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .ac-pill.offline {
+      background: var(--surface-2);
+      color: var(--text-3);
+    }
+
+    .ac-empty {
+      padding: 12px;
+      font-size: 13px;
+      color: var(--text-3);
+      text-align: center;
+    }
+
+    /* Prezzo carburante */
+    .fuel-row {
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .fuel-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .fuel-label-title {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .fuel-label-sub {
+      font-size: 11px;
+      color: var(--text-3);
+    }
+
+    .fuel-input-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0 10px;
+      min-height: 44px;
+    }
+
+    .fuel-input {
+      width: 74px;
+      border: none;
+      background: transparent;
+      text-align: right;
+      font-size: 17px;
+      font-weight: 800;
+      outline: none;
+    }
+
+    .fuel-unit {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-3);
+    }
+
+    .fuel-steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .fuel-step-btn {
+      min-height: 40px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* CTA Calcola */
+    .btn-primary {
+      width: 100%;
+      min-height: 52px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #FFFFFF;
+      font-size: 15.5px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 18px var(--accent-soft);
+      transition: opacity 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.72;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #FFFFFF;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Quick Routes */
+    .quick-scroll {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 2px 0 2px;
+      scrollbar-width: none;
+    }
+
+    .quick-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .quick-pill {
+      flex-shrink: 0;
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-2);
+      white-space: nowrap;
+    }
+
+    /* =====================================================================
+       5. RISULTATI, VERDETTO, STRATEGIE & WAZE HUB
+       ===================================================================== */
+    .results-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .verdict-card {
+      background: linear-gradient(145deg, var(--accent), var(--accent-2));
+      color: #FFFFFF;
+      border-radius: var(--radius);
+      padding: 15px;
+      box-shadow: 0 8px 22px var(--accent-soft);
+    }
+
+    .verdict-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .verdict-badge {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .verdict-live {
+      font-size: 11px;
+      opacity: 0.9;
+    }
+
+    .verdict-title {
+      margin: 0 0 4px;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .verdict-desc {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.42;
+      opacity: 0.95;
+    }
+
+    /* Strategy Card */
+    .strategy-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+
+    .strategy-card.selected {
+      border-color: var(--accent);
+    }
+
+    .strat-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .strat-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .strat-title {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 800;
+    }
+
+    .strat-pill {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-2);
+      color: var(--text-2);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .strat-pill.best {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .strat-cost-box {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .strat-total {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+    }
+
+    .strat-per-person {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-top: 2px;
+    }
+
+    .strat-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface-2);
+      border-radius: var(--radius-sm);
+      padding: 8px;
+      text-align: center;
+    }
+
+    .stat-k {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-3);
+      display: block;
+    }
+
+    .stat-v {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text);
+      display: block;
+      margin-top: 1px;
+    }
+
+    .strat-note {
+      font-size: 12.5px;
+      color: var(--text-2);
+      line-height: 1.38;
+      margin: 0;
+    }
+
+    .toll-tip {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .btn-copy-wp {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-waze-full {
+      width: 100%;
+      min-height: 44px;
+      border-radius: var(--radius-sm);
+      background: var(--waze-bg);
+      color: #082F49;
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      text-decoration: none;
+    }
+
+    /* Carpooling & Extras */
+    .pax-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .pax-price {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--accent);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 12px;
+    }
+
+    .seg-btn {
+      min-height: 38px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-2);
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: var(--shadow);
+    }
+
+    .toggles-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    .toggle-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 40px;
+      cursor: pointer;
+    }
+
+    .toggle-text {
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .switch {
+      position: relative;
+      width: 48px;
+      height: 28px;
+      background: var(--border-strong);
+      border-radius: var(--radius-pill);
+      transition: background 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      transition: transform 0.2s ease;
+    }
+
+    input:checked + .switch {
+      background: var(--accent);
+    }
+
+    input:checked + .switch::after {
+      transform: translateX(20px);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    /* Waze Hub Grid */
+    .hub-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .hub-btn {
+      min-height: 52px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .hub-btn strong {
+      font-size: 12.5px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .hub-btn span {
+      font-size: 10.5px;
+      color: var(--text-3);
+      margin-top: 2px;
+    }
+
+    .hub-btn.waze-accent {
+      background: rgba(51, 204, 255, 0.16);
+      border-color: rgba(0, 153, 255, 0.35);
+    }
+
+    /* Accordion trasparenza */
+    details.transparency {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+    }
+
+    details.transparency summary {
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 30px;
+    }
+
+    details.transparency summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .transp-body {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-2);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      line-height: 1.45;
+    }
+
+    .transp-code {
+      background: var(--surface-2);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 11.5px;
+      color: var(--text);
+    }
+
+    /* =====================================================================
+       6. MODALI BOTTOM-SHEET & TOAST
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(0, 0, 0, 0.52);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 22px 22px 0 0;
+      padding: 16px 16px calc(22px + env(safe-area-inset-bottom));
+      box-shadow: var(--shadow-lg);
+      animation: slideUp 0.22s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(40px); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .form-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .form-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .form-3col {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .text-input, .select-input {
+      width: 100%;
+      min-height: 44px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      padding: 0 10px;
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .text-input:focus, .select-input:focus {
+      border-color: var(--accent);
+    }
+
+    .unit-toggle {
+      display: inline-flex;
+      background: var(--surface-2);
+      padding: 3px;
+      border-radius: 9px;
+      gap: 2px;
+    }
+
+    .unit-btn {
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--text-2);
+    }
+
+    .unit-btn.active {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: var(--shadow);
+    }
+
+    .swatch-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+    }
+
+    .swatch.active {
+      border-color: var(--text);
+      transform: scale(1.1);
+    }
+
+    .conv-hint {
+      display: block;
+      font-size: 10.5px;
+      color: var(--text-3);
+      margin-top: 3px;
+      text-align: center;
+    }
+
+    .saved-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+
+    .saved-main {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+    }
+
+    .saved-route {
+      font-size: 13.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .saved-meta {
+      font-size: 11px;
+      color: var(--text-3);
+    }
+
+    .btn-del {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: rgba(220, 38, 38, 0.12);
+      color: var(--danger);
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(20px);
+      background: #18181B;
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: var(--radius-pill);
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 300;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 1. HEADER -->
+    <header class="app-header">
+      <div class="brand-left">
+        <div class="app-icon" aria-hidden="true">
+          <img src="./icons/apple-touch-icon.png" alt="" width="40" height="40" />
+        </div>
+        <div class="brand-titles">
+          <div class="brand-row">
+            <h1 class="app-title">EcoWaze Italia</h1>
+            <span id="headerBrandBadge" class="brand-badge">HYBRID</span>
+          </div>
+          <p class="app-subtitle">Consumi reali &amp; pedaggi 2026</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btnOpenFav" class="icon-btn" type="button" aria-label="Preferiti e cronologia">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+          <span id="favDot" class="fav-dot"></span>
+        </button>
+        <button id="btnToggleTheme" class="icon-btn" type="button" aria-label="Cambia tema chiaro o scuro">
+          <svg id="themeIcon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. VEICOLI -->
+    <section aria-label="Selezione veicolo">
+      <div class="section-label">
+        <span>Il tuo veicolo</span>
+        <span id="activeVehicleAvg" class="tabular"></span>
+      </div>
+      <div id="vehiclesScroll" class="vehicles-scroll"></div>
+      <div class="vehicle-actions">
+        <button id="btnEditVehicle" class="btn-soft" type="button">Modifica auto</button>
+        <button id="btnAddVehicle" class="btn-soft accent-outline" type="button">+ Aggiungi veicolo</button>
+      </div>
+    </section>
+
+    <!-- 3. TRIP PLANNER (overflow: visible) -->
+    <section class="card planner-card" aria-label="Pianificatore percorso">
+      <!-- Partenza -->
+      <div id="originWrap" class="input-wrap">
+        <label class="input-label" for="originInput">Partenza</label>
+        <div class="field-box">
+          <span class="dot-origin" aria-hidden="true"></span>
+          <input id="originInput" class="field-input" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Es. Volpiano (TO)" />
+          <button id="btnClearOrigin" class="field-mini-btn" type="button" aria-label="Cancella partenza" style="display:none;">×</button>
+          <button id="btnGpsOrigin" class="field-mini-btn" type="button" aria-label="Usa posizione attuale">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/>
+              <line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/>
+              <line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/>
+            </svg>
+          </button>
+        </div>
+        <div id="originDropdown" class="ac-dropdown" role="listbox"></div>
+      </div>
+
+      <!-- Inverti -->
+      <div class="swap-row">
+        <button id="btnSwap" class="btn-swap" type="button">⇄ Inverti</button>
+      </div>
+
+      <!-- Destinazione -->
+      <div id="destWrap" class="input-wrap">
+        <label class="input-label" for="destInput">Destinazione</label>
+        <div class="field-box">
+          <span class="dot-dest" aria-hidden="true"></span>
+          <input id="destInput" class="field-input" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Es. Saint-Pierre (AO)" />
+          <button id="btnClearDest" class="field-mini-btn" type="button" aria-label="Cancella destinazione" style="display:none;">×</button>
+        </div>
+        <div id="destDropdown" class="ac-dropdown" role="listbox"></div>
+      </div>
+
+      <!-- Prezzo carburante -->
+      <div class="fuel-row">
+        <div class="fuel-top">
+          <div>
+            <div class="fuel-label-title">Prezzo carburante</div>
+            <div class="fuel-label-sub">Modifica rapida al litro</div>
+          </div>
+          <div class="fuel-input-box">
+            <input id="fuelPriceInput" class="fuel-input tabular" type="number" step="0.001" min="0.500" max="5.000" value="1.800" />
+            <span class="fuel-unit">€/L</span>
+          </div>
+        </div>
+        <div class="fuel-steps">
+          <button class="fuel-step-btn tabular" type="button" data-delta="-0.05">-0,05</button>
+          <button class="fuel-step-btn tabular" type="button" data-delta="-0.01">-0,01</button>
+          <button class="fuel-step-btn tabular" type="button" data-delta="0.01">+0,01</button>
+          <button class="fuel-step-btn tabular" type="button" data-delta="0.05">+0,05</button>
+        </div>
+      </div>
+
+      <!-- Bottone Calcola -->
+      <button id="btnCalculate" class="btn-primary" type="button">
+        <span id="calcLabel">Calcola percorso e pedaggi</span>
+      </button>
+
+      <!-- Tratte rapide -->
+      <div class="quick-scroll" aria-label="Tratte rapide">
+        <button class="quick-pill" type="button" data-o="Torino (TO)" data-d="Aosta (AO)">Torino → Aosta</button>
+        <button class="quick-pill" type="button" data-o="Volpiano (TO)" data-d="Saint-Pierre (AO)">Volpiano → Saint-Pierre</button>
+        <button class="quick-pill" type="button" data-o="Torino (TO)" data-d="Milano (MI)">Torino → Milano</button>
+        <button class="quick-pill" type="button" data-o="Milano (MI)" data-d="Bologna (BO)">Milano → Bologna</button>
+        <button class="quick-pill" type="button" data-o="Roma (RM)" data-d="Napoli (NA)">Roma → Napoli</button>
+        <button class="quick-pill" type="button" data-o="Torino (TO)" data-d="Bardonecchia (TO)">Torino → Bardonecchia</button>
+      </div>
+    </section>
+
+    <!-- 4. RISULTATI -->
+    <section id="resultsSection" class="results-wrap" style="display:none;" aria-live="polite">
+      <!-- Verdetto -->
+      <div class="verdict-card">
+        <div class="verdict-top">
+          <span class="verdict-badge">Consigliata dal calcolo</span>
+          <span class="verdict-live">Dati live su Waze</span>
+        </div>
+        <h2 id="verdictTitle" class="verdict-title">—</h2>
+        <p id="verdictDesc" class="verdict-desc">—</p>
+      </div>
+
+      <!-- 3 Strategie -->
+      <div id="strategiesContainer" style="display:flex; flex-direction:column; gap:10px;"></div>
+
+      <!-- Carpooling & Extra -->
+      <div class="card">
+        <div class="pax-row">
+          <div>
+            <div style="font-size:14px; font-weight:800;">Divisore Carpooling</div>
+            <div id="paxSub" style="font-size:11.5px; color:var(--text-3);">Quota per persona</div>
+          </div>
+          <div id="paxPrice" class="pax-price tabular">0,00 €</div>
+        </div>
+        <div class="segmented" role="group" aria-label="Numero passeggeri">
+          <button class="seg-btn active" type="button" data-pax="1">1</button>
+          <button class="seg-btn" type="button" data-pax="2">2</button>
+          <button class="seg-btn" type="button" data-pax="3">3</button>
+          <button class="seg-btn" type="button" data-pax="4">4</button>
+          <button class="seg-btn" type="button" data-pax="5">5</button>
+        </div>
+        <div class="toggles-row">
+          <label class="toggle-item">
+            <span class="toggle-text">Andata e Ritorno (×2)</span>
+            <input id="toggleRoundTrip" class="sr-only" type="checkbox" />
+            <span class="switch"></span>
+          </label>
+          <label class="toggle-item">
+            <span class="toggle-text">Includi usura (0,08 €/km)</span>
+            <input id="toggleWear" class="sr-only" type="checkbox" />
+            <span class="switch"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Waze Deep-Link Hub -->
+      <div class="card">
+        <div class="section-label" style="margin-bottom:10px;">
+          <span>Tanti percorsi su Waze</span>
+          <span>1 tap</span>
+        </div>
+        <div id="wazeHubGrid" class="hub-grid"></div>
+      </div>
+
+      <!-- Trasparenza algoritmo -->
+      <details class="transparency">
+        <summary>
+          <span>Come abbiamo calcolato questi numeri?</span>
+          <span style="color:var(--text-3);">▾</span>
+        </summary>
+        <div id="transparencyBody" class="transp-body"></div>
+      </details>
+    </section>
+  </div>
+
+  <!-- MODALE VEICOLO -->
+  <div id="vehicleModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="vModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 id="vModalTitle" class="modal-title">Nuovo Veicolo</h3>
+        <button id="btnCloseVModal" class="icon-btn" type="button" aria-label="Chiudi">×</button>
+      </div>
+      <form id="vehicleForm" class="form-grid">
+        <input id="vEditId" type="hidden" />
+        <div>
+          <label class="input-label" for="vName">Nome veicolo</label>
+          <input id="vName" class="text-input" type="text" required placeholder="es. Fiat Panda 1.0 Hybrid" />
+        </div>
+        <div class="form-2col">
+          <div>
+            <label class="input-label" for="vPlate">Note / Targa</label>
+            <input id="vPlate" class="text-input" type="text" placeholder="es. 2022 · GH..." />
+          </div>
+          <div>
+            <label class="input-label" for="vFuel">Alimentazione</label>
+            <select id="vFuel" class="select-input">
+              <option value="Ibrida">Ibrida</option>
+              <option value="Benzina">Benzina</option>
+              <option value="Diesel">Diesel</option>
+              <option value="GPL">GPL</option>
+              <option value="Metano">Metano</option>
+              <option value="Elettrico">Elettrico</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-top:2px;">
+          <span class="input-label" style="margin:0;">Consumi reali</span>
+          <div class="unit-toggle">
+            <button id="unitL100" class="unit-btn active" type="button">L/100 km</button>
+            <button id="unitKmL" class="unit-btn" type="button">km/L</button>
+          </div>
+        </div>
+        <div class="form-3col">
+          <div>
+            <label class="input-label" for="vUrb">Urbano</label>
+            <input id="vUrb" class="text-input tabular" type="number" step="0.1" min="0.5" required />
+            <span id="vUrbConv" class="conv-hint">—</span>
+          </div>
+          <div>
+            <label class="input-label" for="vExt">Extraurb.</label>
+            <input id="vExt" class="text-input tabular" type="number" step="0.1" min="0.5" required />
+            <span id="vExtConv" class="conv-hint">—</span>
+          </div>
+          <div>
+            <label class="input-label" for="vAut">Autostrada</label>
+            <input id="vAut" class="text-input tabular" type="number" step="0.1" min="0.5" required />
+            <span id="vAutConv" class="conv-hint">—</span>
+          </div>
+        </div>
+        <div>
+          <span class="input-label">Colore tema</span>
+          <div id="swatchRow" class="swatch-row">
+            <button class="swatch active" type="button" data-c="#0077B6" data-c2="#06B6D4" style="background:#0077B6;"></button>
+            <button class="swatch" type="button" data-c="#C8102E" data-c2="#F43F5E" style="background:#C8102E;"></button>
+            <button class="swatch" type="button" data-c="#16A34A" data-c2="#22C55E" style="background:#16A34A;"></button>
+            <button class="swatch" type="button" data-c="#7C3AED" data-c2="#A855F7" style="background:#7C3AED;"></button>
+            <button class="swatch" type="button" data-c="#EA580C" data-c2="#F59E0B" style="background:#EA580C;"></button>
+          </div>
+        </div>
+        <div class="form-2col" style="margin-top:6px;">
+          <button id="btnDeleteVehicle" class="btn-soft" type="button" style="color:var(--danger); display:none;">Elimina</button>
+          <button id="btnResetVehicles" class="btn-soft" type="button">Ripristina predefinite</button>
+        </div>
+        <button class="btn-primary" type="submit" style="min-height:48px;">Salva Veicolo</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE PREFERITI & CRONOLOGIA -->
+  <div id="favModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="fModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 id="fModalTitle" class="modal-title">Preferiti &amp; Recenti</h3>
+        <button id="btnCloseFavModal" class="icon-btn" type="button" aria-label="Chiudi">×</button>
+      </div>
+      <div class="section-label">Preferiti salvati</div>
+      <div id="favList"></div>
+      <div class="section-label" style="margin-top:12px;">Ricerche recenti</div>
+      <div id="recentList"></div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. DATI PRECARICATI, 107 PROVINCE & DATABASE COMUNI OFFLINE
+         ===================================================================== */
+      const STORAGE_KEYS = {
+        vehicles: 'ecowaze_v2_vehicles',
+        selectedId: 'ecowaze_v2_selected_vehicle',
+        favs: 'ecowaze_v2_favs',
+        recents: 'ecowaze_v2_recents',
+        theme: 'ecowaze_v2_theme',
+        fuel: 'ecowaze_v2_fuel'
+      };
+
+      const DEFAULT_VEHICLES = [
+        {
+          id: 'yaris-hybrid-2016',
+          brand: 'yaris',
+          name: 'Toyota Yaris 1.5 Hybrid',
+          plate: 'circa 2016 · FF28...',
+          power: '101 CV · e-CVT',
+          fuel: 'Ibrida (Benzina)',
+          urb: 4.2,
+          ext: 4.1,
+          aut: 6.0,
+          avg: 4.88,
+          accent: '#0077B6',
+          accent2: '#06B6D4'
+        },
+        {
+          id: 'fiat-500-twinair-2016',
+          brand: 'fiat500',
+          name: 'Fiat 500 0.9 TwinAir Turbo',
+          plate: 'circa 2016 · FD...',
+          power: '85/105 CV · Bicilindrico',
+          fuel: 'Benzina',
+          urb: 7.3,
+          ext: 5.65,
+          aut: 7.6,
+          avg: 6.7,
+          accent: '#C8102E',
+          accent2: '#F43F5E'
+        }
+      ];
+
+      // Mappa completa delle 107 province e città metropolitane italiane
+      const PROVINCE_MAP = {
+        'agrigento':'AG','alessandria':'AL','ancona':'AN','aosta':'AO',"valle d'aosta":'AO',"vallée d'aoste":'AO','vallee d aoste':'AO',
+        'arezzo':'AR','ascoli piceno':'AP','asti':'AT','avellino':'AV','bari':'BA','barletta-andria-trani':'BT','barletta andria trani':'BT',
+        'belluno':'BL','benevento':'BN','bergamo':'BG','biella':'BI','bologna':'BO','bolzano':'BZ','bozen':'BZ','südtirol':'BZ','alto adige':'BZ',
+        'brescia':'BS','brindisi':'BR','cagliari':'CA','caltanissetta':'CL','campobasso':'CB','caserta':'CE','catania':'CT','catanzaro':'CZ',
+        'chieti':'CH','como':'CO','cosenza':'CS','cremona':'CR','crotone':'KR','cuneo':'CN','enna':'EN','fermo':'FM','ferrara':'FE',
+        'firenze':'FI','foggia':'FG','forlì-cesena':'FC','forli-cesena':'FC','forli cesena':'FC','frosinone':'FR','genova':'GE',
+        'gorizia':'GO','grosseto':'GR','imperia':'IM','isernia':'IS',"l'aquila":'AQ','la spezia':'SP','latina':'LT','lecce':'LE',
+        'lecco':'LC','livorno':'LI','lodi':'LO','lucca':'LU','macerata':'MC','mantova':'MN','massa-carrara':'MS','massa carrara':'MS',
+        'matera':'MT','messina':'ME','milano':'MI','modena':'MO','monza e della brianza':'MB','monza e brianza':'MB','napoli':'NA',
+        'novara':'NO','nuoro':'NU','oristano':'OR','padova':'PD','palermo':'PA','parma':'PR','pavia':'PV','perugia':'PG',
+        'pesaro e urbino':'PU','pescara':'PE','piacenza':'PC','pisa':'PI','pistoia':'PT','pordenone':'PN','potenza':'PZ','prato':'PO',
+        'ragusa':'RG','ravenna':'RA','reggio calabria':'RC','reggio di calabria':'RC','reggio emilia':'RE',"reggio nell'emilia":'RE',
+        'rieti':'RI','rimini':'RN','roma':'RM','rovigo':'RO','salerno':'SA','sassari':'SS','savona':'SV','siena':'SI','siracusa':'SR',
+        'sondrio':'SO','sud sardegna':'SU','taranto':'TA','teramo':'TE','terni':'TR','torino':'TO','trapani':'TP','trento':'TN',
+        'treviso':'TV','trieste':'TS','udine':'UD','varese':'VA','venezia':'VE','verbano-cusio-ossola':'VB','vercelli':'VC','verona':'VR',
+        'vibo valentia':'VV','vicenza':'VI','viterbo':'VT'
+      };
+
+      // Database offline: 107 capoluoghi + principali comuni Piemonte, Valle d'Aosta e mete turistiche nazionali
+      const OFFLINE_CITIES = [
+        // Piemonte & Torino
+        ['Torino','TO','Piemonte',45.0703,7.6869],['Volpiano','TO','Piemonte',45.1972,7.7750],['Ivrea','TO','Piemonte',45.4685,7.8763],
+        ['Chivasso','TO','Piemonte',45.1904,7.8878],['Settimo Torinese','TO','Piemonte',45.1389,7.7720],['Caselle Torinese','TO','Piemonte',45.1764,7.6486],
+        ['San Maurizio Canavese','TO','Piemonte',45.2179,7.6305],['Venaria Reale','TO','Piemonte',45.1257,7.6317],['Collegno','TO','Piemonte',45.0771,7.5724],
+        ['Rivoli','TO','Piemonte',45.0700,7.5167],['Moncalieri','TO','Piemonte',45.0014,7.6858],['Pinerolo','TO','Piemonte',44.8857,7.3316],
+        ['Susa','TO','Piemonte',45.1370,7.0491],['Bardonecchia','TO','Piemonte',45.0789,6.7031],['Oulx','TO','Piemonte',45.0332,6.8323],
+        ['Rivarolo Canavese','TO','Piemonte',45.3316,7.7219],['Leinì','TO','Piemonte',45.1846,7.7126],['Ciriè','TO','Piemonte',45.2351,7.6033],
+        ['Brandizzo','TO','Piemonte',45.1778,7.8350],['San Benigno Canavese','TO','Piemonte',45.2249,7.7850],['Lombardore','TO','Piemonte',45.2421,7.7347],
+        ['Alessandria','AL','Piemonte',44.9133,8.6158],['Asti','AT','Piemonte',44.9006,8.2064],['Biella','BI','Piemonte',45.5629,8.0583],
+        ['Cuneo','CN','Piemonte',44.3845,7.5427],['Novara','NO','Piemonte',45.4469,8.6220],['Verbania','VB','Piemonte',45.9215,8.5518],
+        ['Vercelli','VC','Piemonte',45.3202,8.4231],['Alba','CN','Piemonte',44.7009,8.0357],
+        // Valle d'Aosta
+        ['Aosta','AO',"Valle d'Aosta",45.7370,7.3201],['Saint-Pierre','AO',"Valle d'Aosta",45.7097,7.2248],
+        ['Pont-Saint-Martin','AO',"Valle d'Aosta",45.5993,7.7989],['Donnas','AO',"Valle d'Aosta",45.6004,7.7689],
+        ['Verrès','AO',"Valle d'Aosta",45.6644,7.6889],['Saint-Vincent','AO',"Valle d'Aosta",45.7510,7.6481],
+        ['Châtillon','AO',"Valle d'Aosta",45.7495,7.6156],['Nus','AO',"Valle d'Aosta",45.7418,7.4694],
+        ['Sarre','AO',"Valle d'Aosta",45.7166,7.2591],['Gressan','AO',"Valle d'Aosta",45.7192,7.2913],
+        ['Villeneuve','AO',"Valle d'Aosta",45.7016,7.2061],['Arvier','AO',"Valle d'Aosta",45.7042,7.1674],
+        ['Morgex','AO',"Valle d'Aosta",45.7568,7.0375],['Pré-Saint-Didier','AO',"Valle d'Aosta",45.7642,6.9839],
+        ['Courmayeur','AO',"Valle d'Aosta",45.7969,6.9708],['La Thuile','AO',"Valle d'Aosta",45.7161,6.9498],
+        ['Cogne','AO',"Valle d'Aosta",45.6094,7.3563],['Valtournenche','AO',"Valle d'Aosta",45.8819,7.6248],
+        // Lombardia
+        ['Milano','MI','Lombardia',45.4642,9.1900],['Bergamo','BG','Lombardia',45.6983,9.6773],['Brescia','BS','Lombardia',45.5416,10.2118],
+        ['Como','CO','Lombardia',45.8081,9.0852],['Cremona','CR','Lombardia',45.1332,10.0227],['Lecco','LC','Lombardia',45.8566,9.3977],
+        ['Lodi','LO','Lombardia',45.3097,9.5037],['Mantova','MN','Lombardia',45.1564,10.7914],['Monza','MB','Lombardia',45.5845,9.2744],
+        ['Pavia','PV','Lombardia',45.1847,9.1582],['Sondrio','SO','Lombardia',46.1699,9.8788],['Varese','VA','Lombardia',45.8206,8.8251],
+        // Liguria
+        ['Genova','GE','Liguria',44.4056,8.9463],['Imperia','IM','Liguria',43.8897,8.0395],['La Spezia','SP','Liguria',44.1025,9.8241],
+        ['Savona','SV','Liguria',44.3091,8.4772],['Sanremo','IM','Liguria',43.8159,7.7761],['Portofino','GE','Liguria',44.3033,9.2098],
+        // Veneto, Trentino, Friuli
+        ['Venezia','VE','Veneto',45.4408,12.3155],['Belluno','BL','Veneto',46.1425,12.2167],['Padova','PD','Veneto',45.4064,11.8768],
+        ['Rovigo','RO','Veneto',45.0703,11.7900],['Treviso','TV','Veneto',45.6669,12.2430],['Verona','VR','Veneto',45.4384,10.9916],
+        ['Vicenza','VI','Veneto',45.5455,11.5354],["Cortina d'Ampezzo",'BL','Veneto',46.5405,12.1357],
+        ['Trento','TN','Trentino-Alto Adige',46.0748,11.1217],['Bolzano','BZ','Trentino-Alto Adige',46.4983,11.3548],
+        ['Trieste','TS','Friuli-Venezia Giulia',45.6495,13.7768],['Gorizia','GO','Friuli-Venezia Giulia',45.9409,13.6221],
+        ['Pordenone','PN','Friuli-Venezia Giulia',45.9627,12.6606],['Udine','UD','Friuli-Venezia Giulia',46.0711,13.2346],
+        // Emilia-Romagna
+        ['Bologna','BO','Emilia-Romagna',44.4949,11.3426],['Ferrara','FE','Emilia-Romagna',44.8381,11.6198],
+        ['Forlì','FC','Emilia-Romagna',44.2227,12.0407],['Modena','MO','Emilia-Romagna',44.6471,10.9252],
+        ['Parma','PR','Emilia-Romagna',44.8015,10.3279],['Piacenza','PC','Emilia-Romagna',45.0526,9.6930],
+        ['Ravenna','RA','Emilia-Romagna',44.4184,12.2035],['Reggio Emilia','RE','Emilia-Romagna',44.6989,10.6297],
+        ['Rimini','RN','Emilia-Romagna',44.0678,12.5695],['Riccione','RN','Emilia-Romagna',43.9993,12.6562],
+        // Toscana, Umbria, Marche
+        ['Firenze','FI','Toscana',43.7696,11.2558],['Arezzo','AR','Toscana',43.4633,11.8796],['Grosseto','GR','Toscana',42.7635,11.1124],
+        ['Livorno','LI','Toscana',43.5485,10.3106],['Lucca','LU','Toscana',43.8376,10.4951],['Massa','MS','Toscana',44.0366,10.1417],
+        ['Pisa','PI','Toscana',43.7228,10.4017],['Pistoia','PT','Toscana',43.9303,10.9079],['Prato','PO','Toscana',43.8777,11.1022],
+        ['Siena','SI','Toscana',43.3188,11.3308],['Viareggio','LU','Toscana',43.8673,10.2506],['San Gimignano','SI','Toscana',43.4678,11.0430],
+        ['Perugia','PG','Umbria',43.1107,12.3908],['Terni','TR','Umbria',42.5636,12.6427],['Assisi','PG','Umbria',43.0707,12.6196],
+        ['Ancona','AN','Marche',43.6158,13.5189],['Ascoli Piceno','AP','Marche',42.8537,13.5749],['Fermo','FM','Marche',43.1606,13.7182],
+        ['Macerata','MC','Marche',43.2985,13.4530],['Pesaro','PU','Marche',43.9102,12.9133],
+        // Lazio, Abruzzo, Molise
+        ['Roma','RM','Lazio',41.9028,12.4964],['Frosinone','FR','Lazio',41.6401,13.3426],['Latina','LT','Lazio',41.4676,12.9037],
+        ['Rieti','RI','Lazio',42.4044,12.8568],['Viterbo','VT','Lazio',42.4207,12.1077],
+        ["L'Aquila",'AQ','Abruzzo',42.3498,13.3995],['Chieti','CH','Abruzzo',42.3510,14.1675],['Pescara','PE','Abruzzo',42.4618,14.2161],
+        ['Teramo','TE','Abruzzo',42.6589,13.7044],['Campobasso','CB','Molise',41.5603,14.6627],['Isernia','IS','Molise',41.5929,14.2332],
+        // Campania, Puglia, Basilicata, Calabria
+        ['Napoli','NA','Campania',40.8518,14.2681],['Avellino','AV','Campania',40.9144,14.7906],['Benevento','BN','Campania',41.1298,14.7826],
+        ['Caserta','CE','Campania',41.0747,14.3311],['Salerno','SA','Campania',40.6824,14.7681],['Sorrento','NA','Campania',40.6263,14.3758],
+        ['Amalfi','SA','Campania',40.6340,14.6027],['Positano','SA','Campania',40.6281,14.4850],
+        ['Bari','BA','Puglia',41.1171,16.8719],['Andria','BT','Puglia',41.2271,16.2952],['Brindisi','BR','Puglia',40.6327,17.9418],
+        ['Foggia','FG','Puglia',41.4622,15.5446],['Lecce','LE','Puglia',40.3515,18.1750],['Taranto','TA','Puglia',40.4762,17.2297],
+        ['Alberobello','BA','Puglia',40.7864,17.2409],['Otranto','LE','Puglia',40.1458,18.4902],['Gallipoli','LE','Puglia',40.0559,17.9926],
+        ['Ostuni','BR','Puglia',40.7289,17.5778],
+        ['Potenza','PZ','Basilicata',40.6395,15.8051],['Matera','MT','Basilicata',40.6664,16.6043],
+        ['Catanzaro','CZ','Calabria',38.9098,16.5877],['Cosenza','CS','Calabria',39.2983,16.2537],['Crotone','KR','Calabria',39.0808,17.1271],
+        ['Reggio Calabria','RC','Calabria',38.1113,15.6473],['Vibo Valentia','VV','Calabria',38.6763,16.1003],
+        // Sicilia & Sardegna
+        ['Palermo','PA','Sicilia',38.1157,13.3615],['Agrigento','AG','Sicilia',37.3111,13.5765],['Caltanissetta','CL','Sicilia',37.4901,14.0629],
+        ['Catania','CT','Sicilia',37.5079,15.0830],['Enna','EN','Sicilia',37.5675,14.2795],['Messina','ME','Sicilia',38.1938,15.5540],
+        ['Ragusa','RG','Sicilia',36.9269,14.7255],['Siracusa','SR','Sicilia',37.0755,15.2866],['Trapani','TP','Sicilia',38.0174,12.5365],
+        ['Cefalù','PA','Sicilia',38.0394,14.0229],['Taormina','ME','Sicilia',37.8516,15.2853],
+        ['Cagliari','CA','Sardegna',39.2238,9.1217],['Nuoro','NU','Sardegna',40.3210,9.3311],['Oristano','OR','Sardegna',39.9062,8.5884],
+        ['Sassari','SS','Sardegna',40.7259,8.5556],['Carbonia','SU','Sardegna',39.1646,8.5227],['Alghero','SS','Sardegna',40.5579,8.3193],
+        ['Olbia','SS','Sardegna',40.9236,9.4964]
+      ].map(([name, pr, region, lat, lon]) => ({
+        name, pr, label: `${name} (${pr})`, region, lat, lon, source: 'Offline'
+      }));
+
+      // Corridoi pedaggio reali 2026 (Classe A, IVA 22% inclusa)
+      const TOLL_CORRIDORS = [
+        { name: 'A5 Torino–Aosta (ITP + SAV)', match: ['TO','AO'], rate: 0.149, flatHint: 16.8, waypoint: 'Quincinetto (TO)', mixedSave: 0.56, alpine: true, note: 'ITP Torino–Quincinetto (~0,084 €/km) + SAV Quincinetto–Aosta (~0,216 €/km).' },
+        { name: 'A5 Aosta–Courmayeur (RAV)', match: ['AO','AO'], flatIfCourmayeur: 11.8, rate: 0.216, waypoint: 'Pré-Saint-Didier (AO)', mixedSave: 0.50, alpine: true, note: 'Tratta alpina RAV (~11,80 €).' },
+        { name: 'A4 Torino–Milano (SATAP)', match: ['TO','MI'], rate: 0.138, flatHint: 17.5, waypoint: 'Novara (NO)', mixedSave: 0.48, alpine: false, note: 'SATAP Torino–Milano (~0,138 €/km).' },
+        { name: 'A4 Milano–Venezia', match: ['MI','VE'], rate: 0.082, flatHint: 22.3, waypoint: 'Brescia (BS)', mixedSave: 0.44, alpine: false, note: 'Autostrada A4 Serenissima (~0,082 €/km).' },
+        { name: 'A1 Milano–Bologna', match: ['MI','BO'], rate: 0.080, flatHint: 16.0, waypoint: 'Piacenza (PC)', mixedSave: 0.45, alpine: false, note: 'ASPI A1 pianura (~0,080 €/km).' },
+        { name: 'A1 Bologna–Firenze', match: ['BO','FI'], rate: 0.093, flatHint: 9.0, waypoint: 'Rioveggio (BO)', mixedSave: 0.42, alpine: true, note: 'ASPI A1 appenninico (~0,093 €/km).' },
+        { name: 'A1 Firenze–Roma', match: ['FI','RM'], rate: 0.079, flatHint: 21.5, waypoint: 'Orvieto (TR)', mixedSave: 0.44, alpine: false, note: 'ASPI A1 (~0,079 €/km).' },
+        { name: 'A1 Roma–Napoli', match: ['RM','NA'], rate: 0.079, flatHint: 15.5, waypoint: 'Cassino (FR)', mixedSave: 0.46, alpine: false, note: 'ASPI A1 (~0,079 €/km).' },
+        { name: 'A7 Milano–Genova', match: ['MI','GE'], rate: 0.090, flatHint: 11.5, waypoint: 'Serravalle Scrivia (AL)', mixedSave: 0.45, alpine: true, note: 'Milano Serravalle / ASPI (~0,090 €/km).' },
+        { name: 'A26 Genova–Alessandria', match: ['GE','AL'], rate: 0.093, flatHint: 9.0, waypoint: 'Ovada (AL)', mixedSave: 0.42, alpine: true, note: 'ASPI A26 Trafori (~0,093 €/km).' },
+        { name: 'A24 Roma–L\'Aquila', match: ['RM','AQ'], rate: 0.098, flatHint: 11.0, waypoint: 'Carsoli (AQ)', mixedSave: 0.46, alpine: true, note: 'Strada dei Parchi A24.' },
+        { name: 'A25 L\'Aquila–Pescara', match: ['AQ','PE'], rate: 0.092, flatHint: 9.0, waypoint: 'Sulmona (AQ)', mixedSave: 0.44, alpine: true, note: 'Strada dei Parchi A25.' },
+        { name: 'A16 Napoli–Bari', match: ['NA','BA'], rate: 0.082, flatHint: 14.0, waypoint: 'Avellino (AV)', mixedSave: 0.45, alpine: false, note: 'ASPI A16 dei Due Mari.' },
+        { name: 'A3 Napoli–Salerno', match: ['NA','SA'], rate: 0.085, flatHint: 4.5, waypoint: 'Pompei (NA)', mixedSave: 0.50, alpine: false, note: 'Autostrade Meridionali.' }
+      ];
+
+      const FREE_PROVS = new Set(['CA','SS','NU','OR','SU','RC','CS','CZ','KR','VV','PA','TP','AG','CL','EN','RG','SR','CT','ME']);
+
+      /* =====================================================================
+         2. STATO APPLICAZIONE
+         ===================================================================== */
+      const state = {
+        vehicles: [],
+        selectedVehicleId: 'yaris-hybrid-2016',
+        favs: [],
+        recents: [],
+        fuelPrice: 1.800,
+        origin: null,
+        dest: null,
+        passengers: 1,
+        roundTrip: false,
+        includeWear: false,
+        lastResult: null,
+        selectedStrategyKey: 'auto',
+        modalUnit: 'l100',
+        modalColors: { c: '#0077B6', c2: '#06B6D4' }
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      /* =====================================================================
+         3. UTILITY, STORAGE SICURO & TOAST
+         ===================================================================== */
+      function safeGet(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function safeSet(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {}
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+      }
+
+      function fmtEur(n) {
+        return Number(n || 0).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+      }
+
+      function fmtMin(min) {
+        const m = Math.max(1, Math.round(min));
+        const h = Math.floor(m / 60);
+        const rem = m % 60;
+        if (!h) return `${rem} min`;
+        return rem ? `${h}h ${rem}m` : `${h}h`;
+      }
+
+      function round10c(n) {
+        return Math.round(Math.max(0, n) * 10) / 10;
+      }
+
+      function esc(str) {
+        return String(str || '').replace(/[&<>"']/g, (m) => (
+          { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]
+        ));
+      }
+
+      function copyText(text, okMsg) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(okMsg || 'Copiato negli appunti');
+        } catch (e) {
+          showToast('Copia non disponibile');
+        }
+      }
+
+      function getActiveVehicle() {
+        return state.vehicles.find((v) => v.id === state.selectedVehicleId) || state.vehicles[0];
+      }
+
+      function haversineKm(a, b) {
+        const R = 6371;
+        const dLat = (b.lat - a.lat) * Math.PI / 180;
+        const dLon = (b.lon - a.lon) * Math.PI / 180;
+        const s1 = Math.sin(dLat / 2);
+        const s2 = Math.sin(dLon / 2);
+        const aa = s1 * s1 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * s2 * s2;
+        return R * 2 * Math.atan2(Math.sqrt(aa), Math.sqrt(1 - aa));
+      }
+
+      function resolveProv(addr) {
+        if (!addr) return 'IT';
+        const iso = addr['ISO3166-2-lvl6'];
+        if (iso && iso.includes('-')) return iso.split('-')[1].toUpperCase();
+        const raw = (addr.county || addr.province || addr.state_district || addr.city || '')
+          .toLowerCase()
+          .replace(/^provincia di\s+/i, '')
+          .replace(/^città metropolitana di\s+/i, '')
+          .replace(/^libero consorzio comunale di\s+/i, '')
+          .trim();
+        if (PROVINCE_MAP[raw]) return PROVINCE_MAP[raw];
+        for (const [k, v] of Object.entries(PROVINCE_MAP)) {
+          if (raw.includes(k)) return v;
+        }
+        return 'IT';
+      }
+
+      function parseProvFromLabel(str) {
+        const m = String(str || '').match(/\(([A-Z]{2})\)/);
+        return m ? m[1] : '';
+      }
+
+      /* =====================================================================
+         4. TEMA CHIARO/SCURO & TEMA DINAMICO BRAND VEICOLO
+         ===================================================================== */
+      function initTheme() {
+        const saved = safeGet(STORAGE_KEYS.theme, null);
+        const dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        applyThemeMode(dark ? 'dark' : 'light');
+      }
+
+      function syncThemeColorMeta() {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (!meta) return;
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const accent = document.documentElement.style.getPropertyValue('--accent').trim();
+        meta.setAttribute('content', isDark ? '#000000' : (accent || '#0077B6'));
+      }
+
+      function applyThemeMode(mode) {
+        document.documentElement.setAttribute('data-theme', mode);
+        const icon = $('themeIcon');
+        if (mode === 'dark') {
+          icon.innerHTML = '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
+        } else {
+          icon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+        }
+        syncThemeColorMeta();
+      }
+
+      function applyVehicleBrandTheme(v) {
+        const root = document.documentElement.style;
+        const c1 = v.accent || (v.brand === 'fiat500' ? '#C8102E' : '#0077B6');
+        const c2 = v.accent2 || (v.brand === 'fiat500' ? '#F43F5E' : '#06B6D4');
+        root.setProperty('--accent', c1);
+        root.setProperty('--accent-2', c2);
+        root.setProperty('--accent-soft', hexToRgba(c1, 0.13));
+        root.setProperty('--accent-border', hexToRgba(c1, 0.36));
+        syncThemeColorMeta();
+
+        const badge = $('headerBrandBadge');
+        if (v.brand === 'yaris' || /yaris|hybrid|ibrid/i.test(v.name)) {
+          badge.textContent = 'HYBRID';
+        } else if (v.brand === 'fiat500' || /500/i.test(v.name)) {
+          badge.textContent = '500';
+        } else {
+          badge.textContent = (v.fuel || 'AUTO').split(' ')[0].toUpperCase();
+        }
+      }
+
+      function hexToRgba(hex, alpha) {
+        const h = hex.replace('#', '');
+        const n = parseInt(h.length === 3 ? h.split('').map((x) => x + x).join('') : h, 16);
+        return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+      }
+
+      /* =====================================================================
+         5. RENDER VEICOLI
+         ===================================================================== */
+      function getWatermarkSvg(v) {
+        if (v.brand === 'yaris' || /yaris|toyota/i.test(v.name)) {
+          return '<svg class="vehicle-watermark" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5"><ellipse cx="32" cy="32" rx="26" ry="18"/><ellipse cx="32" cy="26" rx="18" ry="8"/><ellipse cx="32" cy="32" rx="8" ry="17"/></svg>';
+        }
+        if (v.brand === 'fiat500' || /500/i.test(v.name)) {
+          return '<svg class="vehicle-watermark" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="26" stroke="currentColor" stroke-width="3"/><text x="32" y="38" text-anchor="middle" font-size="18" font-weight="900" fill="currentColor" font-family="Arial,sans-serif">500</text></svg>';
+        }
+        return '<svg class="vehicle-watermark" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.5"><circle cx="32" cy="32" r="22"/><path d="M22 36l6-12h8l6 12"/></svg>';
+      }
+
+      function renderVehicles() {
+        const wrap = $('vehiclesScroll');
+        wrap.innerHTML = '';
+        state.vehicles.forEach((v) => {
+          const active = v.id === state.selectedVehicleId;
+          const avg = v.avg || ((v.urb + v.ext + v.aut) / 3);
+          const kml = avg > 0 ? (100 / avg).toFixed(1) : '—';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'vehicle-card' + (active ? ' active' : '');
+          btn.innerHTML = `
+            ${getWatermarkSvg(v)}
+            <span class="vehicle-check">✓</span>
+            <span class="v-fuel-tag">${esc(v.fuel)}</span>
+            <div class="v-name">${esc(v.name)}</div>
+            <div class="v-sub">${esc(v.power || v.plate || '')}</div>
+            <div class="v-avg-row tabular">
+              <span class="v-avg-main">${avg.toFixed(2)} L/100km</span>
+              <span class="v-avg-kml">~${kml} km/L</span>
+            </div>
+          `;
+          btn.addEventListener('click', () => {
+            state.selectedVehicleId = v.id;
+            safeSet(STORAGE_KEYS.selectedId, v.id);
+            renderVehicles();
+            const cur = getActiveVehicle();
+            applyVehicleBrandTheme(cur);
+            $('activeVehicleAvg').textContent = `${cur.urb}/${cur.ext}/${cur.aut} L/100`;
+            if (state.lastResult) renderResults();
+          });
+          wrap.appendChild(btn);
+        });
+
+        const cur = getActiveVehicle();
+        applyVehicleBrandTheme(cur);
+        $('activeVehicleAvg').textContent = `U ${cur.urb} · E ${cur.ext} · A ${cur.aut}`;
+      }
+
+      /* =====================================================================
+         6. AUTOCOMPLETE TUTTI I COMUNI ITALIANI
+         ===================================================================== */
+      function setupAutocomplete(inputId, wrapId, dropdownId, clearBtnId, stateKey) {
+        const input = $(inputId);
+        const wrap = $(wrapId);
+        const dd = $(dropdownId);
+        const clearBtn = $(clearBtnId);
+        let debounce = null;
+        let controller = null;
+
+        function closeDd() {
+          dd.classList.remove('open');
+          wrap.classList.remove('is-active');
+        }
+
+        function updateClear() {
+          clearBtn.style.display = input.value.length > 0 ? 'flex' : 'none';
+        }
+
+        function renderDd(items) {
+          if (!items.length) {
+            dd.innerHTML = '<div class="ac-empty">Nessun comune trovato</div>';
+            dd.classList.add('open');
+            wrap.classList.add('is-active');
+            return;
+          }
+          dd.innerHTML = items.map((c, idx) => `
+            <button type="button" class="ac-item" data-idx="${idx}" role="option">
+              <div class="ac-main">
+                <div class="ac-title">${esc(c.label)}</div>
+                <div class="ac-sub">${esc(c.region || 'Italia')}</div>
+              </div>
+              <span class="ac-pill ${c.source === 'Offline' ? 'offline' : ''}">${esc(c.source || 'Italia')}</span>
+            </button>
+          `).join('');
+          dd.classList.add('open');
+          wrap.classList.add('is-active');
+
+          dd.querySelectorAll('.ac-item').forEach((el) => {
+            const pick = (ev) => {
+              ev.preventDefault();
+              ev.stopPropagation();
+              const chosen = items[Number(el.dataset.idx)];
+              state[stateKey] = chosen;
+              input.value = chosen.label;
+              updateClear();
+              closeDd();
+              input.blur();
+            };
+            el.addEventListener('pointerdown', pick);
+            el.addEventListener('mousedown', pick);
+          });
+        }
+
+        function matchOffline(q) {
+          const term = q.trim().toLowerCase();
+          if (!term) return [];
+          return OFFLINE_CITIES.filter((c) => (
+            c.name.toLowerCase().includes(term) || c.label.toLowerCase().includes(term)
+          )).sort((a, b) => {
+            const aS = a.name.toLowerCase().startsWith(term) ? 0 : 1;
+            const bS = b.name.toLowerCase().startsWith(term) ? 0 : 1;
+            return aS - bS || a.name.localeCompare(b.name, 'it');
+          }).slice(0, 8);
+        }
+
+        input.addEventListener('input', () => {
+          state[stateKey] = null;
+          updateClear();
+          const q = input.value.trim();
+          clearTimeout(debounce);
+          if (controller) controller.abort();
+          if (q.length < 2) {
+            closeDd();
+            return;
+          }
+          // Mostra subito i risultati offline (0ms)
+          const offlineMatches = matchOffline(q);
+          if (offlineMatches.length) renderDd(offlineMatches);
+
+          debounce = setTimeout(async () => {
+            try {
+              controller = new AbortController();
+              const timer = setTimeout(() => controller.abort(), 4500);
+              const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&countrycodes=it&format=jsonv2&addressdetails=1&limit=10&accept-language=it`;
+              const res = await fetch(url, { signal: controller.signal });
+              clearTimeout(timer);
+              if (!res.ok) return;
+              const data = await res.json();
+              const seen = new Set();
+              const merged = [];
+              (data || []).forEach((item) => {
+                const a = item.address || {};
+                const name = a.city || a.town || a.village || a.municipality || a.hamlet || '';
+                if (!name) return;
+                const pr = resolveProv(a);
+                const key = `${name.toLowerCase()}-${pr}`;
+                if (seen.has(key)) return;
+                seen.add(key);
+                merged.push({
+                  name,
+                  pr,
+                  label: `${name} (${pr})`,
+                  region: a.state || a.county || 'Italia',
+                  lat: parseFloat(item.lat),
+                  lon: parseFloat(item.lon),
+                  source: 'Italia'
+                });
+              });
+              offlineMatches.forEach((c) => {
+                const key = `${c.name.toLowerCase()}-${c.pr}`;
+                if (!seen.has(key)) {
+                  seen.add(key);
+                  merged.push(c);
+                }
+              });
+              if (merged.length) renderDd(merged.slice(0, 10));
+            } catch (e) {
+              // Silenzioso: mantiene i risultati offline
+            }
+          }, 300);
+        });
+
+        input.addEventListener('focus', () => {
+          wrap.classList.add('is-active');
+          if (input.value.trim().length >= 2) {
+            const m = matchOffline(input.value);
+            if (m.length) renderDd(m);
+          }
+        });
+
+        input.addEventListener('blur', () => {
+          setTimeout(closeDd, 160);
+        });
+
+        clearBtn.addEventListener('click', () => {
+          input.value = '';
+          state[stateKey] = null;
+          updateClear();
+          closeDd();
+          input.focus();
+        });
+
+        updateClear();
+      }
+
+      /* =====================================================================
+         7. MOTORE DI CALCOLO PERCORSO, CONSUMI REALI & PEDAGGI 2026
+         ===================================================================== */
+      async function resolvePlace(text, currentObj) {
+        if (currentObj && currentObj.lat && currentObj.lon) return currentObj;
+        const clean = String(text || '').split('(')[0].trim().toLowerCase();
+        const found = OFFLINE_CITIES.find((c) => c.name.toLowerCase() === clean);
+        if (found) return found;
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 4500);
+          const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(text)}&countrycodes=it&format=jsonv2&addressdetails=1&limit=1&accept-language=it`;
+          const res = await fetch(url, { signal: ctrl.signal });
+          clearTimeout(t);
+          const data = await res.json();
+          if (data && data.length) {
+            const a = data[0].address || {};
+            const name = a.city || a.town || a.village || a.municipality || text;
+            const pr = resolveProv(a);
+            return {
+              name, pr, label: `${name} (${pr})`,
+              region: a.state || 'Italia',
+              lat: parseFloat(data[0].lat),
+              lon: parseFloat(data[0].lon),
+              source: 'Italia'
+            };
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      function detectCorridor(o, d, refs) {
+        const pair = [o.pr, d.pr];
+        const has = (p) => pair.includes(p);
+        const namePair = `${o.name} ${d.name}`.toLowerCase();
+
+        // Bardonecchia A32 SITAF
+        if (namePair.includes('bardonecchia') || namePair.includes('oulx') || refs.includes('A32')) {
+          return {
+            name: 'A32 Torino–Bardonecchia (SITAF)',
+            tollFixed: 13.0,
+            rate: 0.14,
+            waypoint: 'Susa (TO)',
+            mixedSave: 0.52,
+            alpine: true,
+            note: 'Barriere Avigliana (5,50 €) + Salbertrand (7,50 €) = 13,00 €. Eventuale Traforo Fréjus escluso.'
+          };
+        }
+
+        // Tratte gratuite
+        if ((has('SA') && has('RC')) || (FREE_PROVS.has(o.pr) && FREE_PROVS.has(d.pr))) {
+          return {
+            name: 'Rete gratuita (A2 / Sicilia / Sardegna)',
+            tollFixed: 0,
+            rate: 0,
+            waypoint: null,
+            mixedSave: 0,
+            alpine: false,
+            note: 'Tratta senza pedaggio autostradale (0,00 €).'
+          };
+        }
+
+        // Courmayeur / RAV
+        if (has('AO') && namePair.includes('courmayeur')) {
+          const isLong = has('TO');
+          return {
+            name: isLong ? 'A5 Torino–Courmayeur (ITP+SAV+RAV)' : 'A5 Aosta–Courmayeur (RAV)',
+            tollFixed: isLong ? 28.6 : 11.8,
+            rate: 0.216,
+            waypoint: isLong ? 'Quincinetto (TO)' : 'Pré-Saint-Didier (AO)',
+            mixedSave: 0.54,
+            alpine: true,
+            note: 'Include tratta RAV Monte Bianco (~11,80 €).'
+          };
+        }
+
+        for (const c of TOLL_CORRIDORS) {
+          if (c.match[0] === c.match[1]) continue;
+          if (has(c.match[0]) && has(c.match[1])) {
+            return {
+              name: c.name,
+              tollFixed: c.flatHint || null,
+              rate: c.rate,
+              waypoint: c.waypoint,
+              mixedSave: c.mixedSave,
+              alpine: c.alpine,
+              note: c.note
+            };
+          }
+        }
+
+        if (refs.includes('A5')) {
+          return { name: 'A5 Torino–Aosta (ITP/SAV)', tollFixed: null, rate: 0.149, waypoint: 'Quincinetto (TO)', mixedSave: 0.54, alpine: true, note: 'Tariffa media A5 ITP/SAV (~0,149 €/km).' };
+        }
+        if (refs.includes('A4')) {
+          return { name: 'A4 Corridoio Padano', tollFixed: null, rate: 0.095, waypoint: 'Novara (NO)', mixedSave: 0.45, alpine: false, note: 'Tariffa media A4 (~0,095 €/km).' };
+        }
+        const isAlpine = has('AO') || has('BZ') || has('TN') || has('BL') || has('GE') || has('SO');
+        return {
+          name: isAlpine ? 'Rete ASPI 2026 (Montagna)' : 'Rete ASPI 2026 (Pianura)',
+          tollFixed: null,
+          rate: isAlpine ? 0.09315 : 0.07869,
+          waypoint: null,
+          mixedSave: 0.44,
+          alpine: isAlpine,
+          note: isAlpine ? 'Tariffa media Classe A montagna (0,09315 €/km IVA incl.).' : 'Tariffa media Classe A pianura (0,07869 €/km IVA incl.).'
+        };
+      }
+
+      async function calculateTrip() {
+        const oText = $('originInput').value.trim();
+        const dText = $('destInput').value.trim();
+        if (!oText || !dText) {
+          showToast('Inserisci partenza e destinazione');
+          return;
+        }
+
+        const btn = $('btnCalculate');
+        btn.disabled = true;
+        $('calcLabel').innerHTML = '<span class="spinner"></span><span>Calcolo in corso...</span>';
+
+        try {
+          const [origin, dest] = await Promise.all([
+            resolvePlace(oText, state.origin),
+            resolvePlace(dText, state.dest)
+          ]);
+
+          if (!origin || !dest) {
+            showToast('Comune non trovato. Scegli dai suggerimenti.');
+            return;
+          }
+
+          state.origin = origin;
+          state.dest = dest;
+          $('originInput').value = origin.label;
+          $('destInput').value = dest.label;
+          $('btnClearOrigin').style.display = 'flex';
+          $('btnClearDest').style.display = 'flex';
+
+          // Salva in recenti
+          state.recents = [
+            { o: origin, d: dest, ts: Date.now() },
+            ...state.recents.filter((r) => !(r.o.label === origin.label && r.d.label === dest.label))
+          ].slice(0, 6);
+          safeSet(STORAGE_KEYS.recents, state.recents);
+
+          let baseKm = 0;
+          let baseMin = 0;
+          let refs = [];
+          let sourceText = 'Stima corridoio offline';
+
+          try {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 5500);
+            const url = `https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${dest.lon},${dest.lat}?overview=false&alternatives=true&steps=true`;
+            const res = await fetch(url, { signal: ctrl.signal });
+            clearTimeout(timer);
+            if (res.ok) {
+              const data = await res.json();
+              if (data.routes && data.routes.length) {
+                const rt = data.routes[0];
+                baseKm = Math.max(2, rt.distance / 1000);
+                baseMin = Math.max(5, rt.duration / 60);
+                const refSet = new Set();
+                (rt.legs || []).forEach((leg) => (leg.steps || []).forEach((s) => {
+                  if (s.ref) {
+                    String(s.ref).split(/[;\s,]+/).forEach((tok) => {
+                      if (/^A\d+/i.test(tok)) refSet.add(tok.toUpperCase());
+                    });
+                  }
+                }));
+                refs = Array.from(refSet);
+                sourceText = 'OSRM + Nominatim';
+              }
+            }
+          } catch (e) {}
+
+          const corr = detectCorridor(origin, dest, refs);
+          if (!baseKm) {
+            const air = haversineKm(origin, dest);
+            baseKm = Math.max(3, air * (corr.alpine ? 1.38 : 1.28));
+            baseMin = Math.max(6, (baseKm / (corr.alpine ? 72 : 84)) * 60);
+          }
+
+          // Calcolo pedaggio Classe A 2026
+          const hwAutShare = baseKm > 60 ? 0.74 : (baseKm > 25 ? 0.52 : (baseKm > 12 ? 0.25 : 0));
+          let hwToll = 0;
+          if (corr.rate > 0 && baseKm >= 12) {
+            if (corr.tollFixed !== null && Math.abs(baseKm - (corr.tollFixed / corr.rate) / hwAutShare) < 65) {
+              hwToll = corr.tollFixed;
+            } else {
+              hwToll = baseKm * hwAutShare * corr.rate;
+            }
+          }
+          hwToll = round10c(hwToll);
+
+          // Mix automatico km (nessun selettore manuale)
+          const stratSpecs = [
+            {
+              key: 'hw',
+              title: 'Autostrada Veloce',
+              km: baseKm,
+              min: baseMin,
+              toll: hwToll,
+              urbPct: baseKm > 60 ? 11 : (baseKm > 20 ? 22 : 45),
+              extPct: baseKm > 60 ? 15 : (baseKm > 20 ? 26 : 55),
+              autPct: baseKm > 60 ? 74 : (baseKm > 20 ? 52 : 0),
+              desc: hwToll > 0 ? `Percorso principale su ${corr.name}.` : 'Percorso principale senza pedaggio.'
+            },
+            {
+              key: 'mixed',
+              title: 'Misto Bilanciato',
+              km: baseKm * 1.04,
+              min: baseMin * 1.15,
+              toll: hwToll > 0 ? round10c(hwToll * (1 - (corr.mixedSave || 0.46))) : 0,
+              urbPct: 18,
+              extPct: 47,
+              autPct: 35,
+              waypoint: corr.waypoint,
+              desc: corr.waypoint ? `Uscita strategica a ${corr.waypoint} per tagliare il pedaggio.` : 'Combina statale veloce e tratto autostradale economico.'
+            },
+            {
+              key: 'free',
+              title: 'Senza Pedaggi',
+              km: baseKm * 1.11,
+              min: baseMin * 1.35,
+              toll: 0,
+              urbPct: 24,
+              extPct: 76,
+              autPct: 0,
+              waypoint: corr.waypoint,
+              desc: '100% statali e provinciali gratuite (0,00 € di pedaggio).'
+            }
+          ];
+
+          state.lastResult = {
+            origin, dest, refs, sourceText, corridor: corr,
+            strategies: stratSpecs,
+            baseKm, baseMin
+          };
+          state.selectedStrategyKey = 'auto';
+          renderResults();
+          $('resultsSection').style.display = 'flex';
+          $('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } finally {
+          btn.disabled = false;
+          $('calcLabel').textContent = 'Calcola percorso e pedaggi';
+        }
+      }
+
+      function computeCost(v, spec) {
+        const mult = state.roundTrip ? 2 : 1;
+        const km = spec.km * mult;
+        const min = spec.min * mult;
+        const kmU = km * (spec.urbPct / 100);
+        const kmE = km * (spec.extPct / 100);
+        const kmA = km * (spec.autPct / 100);
+        const liters = (kmU * v.urb + kmE * v.ext + kmA * v.aut) / 100;
+        const fuelCost = liters * state.fuelPrice;
+        const tollCost = spec.toll * mult;
+        const wearCost = state.includeWear ? km * 0.08 : 0;
+        const total = fuelCost + tollCost + wearCost;
+        return { km, min, liters, fuelCost, tollCost, wearCost, total, perPax: total / state.passengers };
+      }
+
+      function buildWazeUrl(query, coords) {
+        if (coords && coords.lat && coords.lon) {
+          return `https://waze.com/ul?ll=${coords.lat},${coords.lon}&navigate=yes`;
+        }
+        return `https://waze.com/ul?q=${encodeURIComponent(query)}&navigate=yes`;
+      }
+
+      function renderResults() {
+        const r = state.lastResult;
+        if (!r) return;
+        const v = getActiveVehicle();
+        const computed = r.strategies.map((s) => ({ ...s, c: computeCost(v, s) }));
+        const hw = computed[0];
+        const mx = computed[1];
+        const fr = computed[2];
+
+        // Algoritmo decisione automatica (soglia valore del tempo: 0,22 €/min = ~13,20 €/h)
+        const saveEuro = hw.c.total - fr.c.total;
+        const extraMin = Math.max(1, fr.c.min - hw.c.min);
+        const eurPerMin = saveEuro / extraMin;
+
+        let bestKey = 'hw';
+        let verdictTitle = 'Autostrada Veloce';
+        let verdictDesc = '';
+
+        if (hw.c.tollCost <= 0.1) {
+          bestKey = 'hw';
+          verdictTitle = 'Percorso Diretto (Gratuito)';
+          verdictDesc = `Nessun pedaggio su questa tratta: il percorso principale ti fa risparmiare tempo e carburante con la ${v.name}.`;
+        } else if (extraMin < 6 || eurPerMin > 0.35) {
+          bestKey = 'free';
+          verdictTitle = 'Senza Pedaggi';
+          verdictDesc = `Evitando l'autostrada risparmi ${fmtEur(saveEuro)} con ~${Math.round(extraMin)} min in più (${fmtEur(eurPerMin)}/min): il pedaggio non giustifica il tempo risparmiato.`;
+        } else if (eurPerMin >= 0.22) {
+          bestKey = 'mixed';
+          verdictTitle = 'Misto Bilanciato';
+          verdictDesc = `Compromesso ideale: paghi ${fmtEur(mx.c.tollCost)} invece di ${fmtEur(hw.c.tollCost)} e risparmi ${fmtEur(hw.c.total - mx.c.total)} mantenendo un tempo competitivo.`;
+        } else {
+          bestKey = 'hw';
+          verdictTitle = 'Autostrada Veloce';
+          verdictDesc = `Il pedaggio (${fmtEur(hw.c.tollCost)}) costa ${fmtEur(eurPerMin)} per minuto risparmiato (~${Math.round(extraMin)} min in meno): sotto la soglia di 0,22 €/min conviene l'autostrada.`;
+        }
+
+        if (state.selectedStrategyKey === 'auto') {
+          state.selectedStrategyKey = bestKey;
+        }
+
+        $('verdictTitle').textContent = verdictTitle;
+        $('verdictDesc').textContent = verdictDesc;
+
+        // Render 3 card strategia
+        const container = $('strategiesContainer');
+        container.innerHTML = '';
+        computed.forEach((item) => {
+          const isBest = item.key === bestKey;
+          const isSel = item.key === state.selectedStrategyKey;
+          const pillText = isBest ? 'Consigliata' : (item.key === 'hw' ? 'Più veloce' : item.key === 'mixed' ? 'Compromesso' : 'Zero pedaggi');
+          const showTip = (item.key === 'free' || item.key === 'mixed') && hw.c.tollCost > 0;
+          const card = document.createElement('div');
+          card.className = 'strategy-card' + (isSel ? ' selected' : '');
+          card.innerHTML = `
+            <div class="strat-head">
+              <div>
+                <div class="strat-title-row">
+                  <h3 class="strat-title">${esc(item.title)}</h3>
+                  <span class="strat-pill ${isBest ? 'best' : ''}">${esc(pillText)}</span>
+                </div>
+              </div>
+              <div class="strat-cost-box tabular">
+                <div class="strat-total">${fmtEur(item.c.total)}</div>
+                ${state.passengers > 1 ? `<div class="strat-per-person">${fmtEur(item.c.perPax)} / pers.</div>` : ''}
+              </div>
+            </div>
+            <div class="strat-stats tabular">
+              <div><span class="stat-k">Pedaggio</span><span class="stat-v">${fmtEur(item.c.tollCost)}</span></div>
+              <div><span class="stat-k">Carburante</span><span class="stat-v">${fmtEur(item.c.fuelCost)}</span></div>
+              <div><span class="stat-k">Stima Waze</span><span class="stat-v">~${Math.round(item.c.km)} km · ~${fmtMin(item.c.min)}</span></div>
+            </div>
+            <p class="strat-note">${esc(item.desc)} (${item.c.liters.toFixed(1)} L reali)</p>
+            ${showTip ? `
+              <div class="toll-tip">
+                <span>Su Waze attiva: Impostazioni → Navigazione → Evita pedaggi</span>
+                ${item.waypoint ? `<button type="button" class="btn-copy-wp" data-wp="${esc(item.waypoint)}">Copia tappa</button>` : ''}
+              </div>
+            ` : ''}
+            <a class="btn-waze-full" href="${buildWazeUrl(r.dest.label, r.dest)}" target="_blank" rel="noopener noreferrer" data-waze-tip="${showTip ? '1' : '0'}">
+              Apri in Waze
+            </a>
+          `;
+
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('a') || e.target.closest('.btn-copy-wp')) return;
+            state.selectedStrategyKey = item.key;
+            renderResults();
+          });
+
+          const copyBtn = card.querySelector('.btn-copy-wp');
+          if (copyBtn) {
+            copyBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              copyText(copyBtn.dataset.wp, `Tappa copiata: ${copyBtn.dataset.wp}`);
+            });
+          }
+          const wazeLink = card.querySelector('.btn-waze-full');
+          if (wazeLink && wazeLink.dataset.wazeTip === '1') {
+            wazeLink.addEventListener('click', () => showToast('Ricorda: attiva "Evita pedaggi" su Waze'));
+          }
+
+          container.appendChild(card);
+        });
+
+        // Carpooling display
+        const activeStrat = computed.find((x) => x.key === state.selectedStrategyKey) || computed[0];
+        $('paxPrice').textContent = fmtEur(activeStrat.c.perPax);
+        $('paxSub').textContent = state.passengers === 1
+          ? `Totale su ${activeStrat.title}`
+          : `Quota a testa (÷${state.passengers}) su ${activeStrat.title}`;
+
+        // Waze Hub (10 azioni)
+        const hub = $('wazeHubGrid');
+        const wpText = r.corridor.waypoint || `${r.origin.name}`;
+        hub.innerHTML = `
+          <a class="hub-btn waze-accent" href="${buildWazeUrl(r.dest.label, r.dest)}" target="_blank" rel="noopener noreferrer"><strong>Percorso diretto</strong><span>Navigazione live</span></a>
+          <a class="hub-btn waze-accent" href="${buildWazeUrl(r.dest.label, r.dest)}" target="_blank" rel="noopener noreferrer" id="hubNoToll"><strong>Senza pedaggi</strong><span>Attiva Evita pedaggi</span></a>
+          <a class="hub-btn" href="${buildWazeUrl(r.origin.label, r.origin)}" target="_blank" rel="noopener noreferrer"><strong>Ritorno a partenza</strong><span>${esc(r.origin.name)}</span></a>
+          <a class="hub-btn" href="${buildWazeUrl(wpText)}" target="_blank" rel="noopener noreferrer"><strong>Tappa intermedia</strong><span>${esc(wpText)}</span></a>
+          <a class="hub-btn" href="${buildWazeUrl('Distributore benzina ' + r.dest.name)}" target="_blank" rel="noopener noreferrer"><strong>Benzinai vicino arrivo</strong><span>Prezzi su Waze</span></a>
+          <a class="hub-btn" href="${buildWazeUrl(r.dest.label)}" target="_blank" rel="noopener noreferrer"><strong>Centro destinazione</strong><span>${esc(r.dest.name)}</span></a>
+          <a class="hub-btn" href="${buildWazeUrl('Parcheggio ' + r.dest.name)}" target="_blank" rel="noopener noreferrer"><strong>Parcheggi arrivo</strong><span>Cerca sosta</span></a>
+          <button class="hub-btn" type="button" id="hubShare"><strong>Condividi stima</strong><span>WhatsApp / iOS</span></button>
+          <button class="hub-btn" type="button" id="hubSave"><strong>Salva nei Preferiti</strong><span>Accesso rapido</span></button>
+          <button class="hub-btn" type="button" id="hubCopy"><strong>Copia riepilogo</strong><span>Testo &amp; coordinate</span></button>
+        `;
+
+        $('hubNoToll').addEventListener('click', () => showToast('Su Waze attiva: Evita pedaggi'));
+        $('hubShare').addEventListener('click', () => shareTrip(activeStrat));
+        $('hubSave').addEventListener('click', () => saveCurrentFavorite());
+        $('hubCopy').addEventListener('click', () => {
+          const txt = buildShareText(activeStrat) + `\nCoordinate: ${r.dest.lat.toFixed(4)}, ${r.dest.lon.toFixed(4)}`;
+          copyText(txt, 'Riepilogo e coordinate copiati');
+        });
+
+        // Trasparenza algoritmo
+        $('transparencyBody').innerHTML = `
+          <div><strong>Fonte dati:</strong> ${esc(r.sourceText)} ${r.refs.length ? `· Strade rilevate: ${esc(r.refs.join(', '))}` : ''}</div>
+          <div><strong>Corridoio 2026:</strong> ${esc(r.corridor.name)} — ${esc(r.corridor.note)} (arrotondato ai 0,10 €).</div>
+          <div class="transp-code tabular">
+            <strong>Consumi reali ${esc(v.name)}:</strong><br>
+            Urbano ${v.urb} · Extraurbano ${v.ext} · Autostrada ${v.aut} L/100 km<br>
+            Prezzo: ${state.fuelPrice.toFixed(3)} €/L${state.roundTrip ? ' · A/R (×2)' : ''}${state.includeWear ? ' · Usura 0,08 €/km' : ''}
+          </div>
+          <div class="transp-code tabular">
+            <strong>Soglia decisionale:</strong> 0,22 €/min (~13,20 €/ora).<br>
+            Risparmio evitando pedaggi: ${fmtEur(saveEuro)} in ~${Math.round(extraMin)} min extra → <strong>${fmtEur(eurPerMin)}/min</strong>.
+          </div>
+        `;
+      }
+
+      function buildShareText(activeStrat) {
+        const r = state.lastResult;
+        const v = getActiveVehicle();
+        let t = `EcoWaze Italia — Stima viaggio\n`;
+        t += `${r.origin.label} → ${r.dest.label}${state.roundTrip ? ' (A/R)' : ''}\n`;
+        t += `Auto: ${v.name} (${state.fuelPrice.toFixed(3)} €/L)\n`;
+        t += `Strategia: ${activeStrat.title}\n`;
+        t += `Totale: ${fmtEur(activeStrat.c.total)} (Carburante ${fmtEur(activeStrat.c.fuelCost)} + Pedaggio ${fmtEur(activeStrat.c.tollCost)})`;
+        if (state.passengers > 1) t += `\nQuota a testa (÷${state.passengers}): ${fmtEur(activeStrat.c.perPax)}`;
+        return t;
+      }
+
+      async function shareTrip(activeStrat) {
+        const text = buildShareText(activeStrat);
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: 'EcoWaze Italia', text });
+            return;
+          } catch (e) {}
+        }
+        copyText(text, 'Stima copiata per WhatsApp!');
+      }
+
+      function saveCurrentFavorite() {
+        if (!state.lastResult) return;
+        const { origin, dest } = state.lastResult;
+        if (state.favs.some((f) => f.o.label === origin.label && f.d.label === dest.label)) {
+          showToast('Tratta già nei Preferiti');
+          return;
+        }
+        state.favs.unshift({ o: origin, d: dest, ts: Date.now() });
+        safeSet(STORAGE_KEYS.favs, state.favs);
+        $('favDot').classList.add('show');
+        showToast('Salvata nei Preferiti!');
+      }
+
+      /* =====================================================================
+         8. MODALE VEICOLO (L/100km <-> km/L)
+         ===================================================================== */
+      function updateConvHints() {
+        [['vUrb','vUrbConv'],['vExt','vExtConv'],['vAut','vAutConv']].forEach(([i, o]) => {
+          const val = parseFloat($(i).value);
+          if (!val || val <= 0) { $(o).textContent = '—'; return; }
+          $(o).textContent = state.modalUnit === 'l100'
+            ? `~${(100 / val).toFixed(1)} km/L`
+            : `~${(100 / val).toFixed(1)} L/100`;
+        });
+      }
+
+      function setUnit(u) {
+        if (state.modalUnit === u) return;
+        ['vUrb','vExt','vAut'].forEach((id) => {
+          const val = parseFloat($(id).value);
+          if (val > 0) $(id).value = (100 / val).toFixed(2);
+        });
+        state.modalUnit = u;
+        $('unitL100').classList.toggle('active', u === 'l100');
+        $('unitKmL').classList.toggle('active', u === 'kml');
+        updateConvHints();
+      }
+
+      function openVehicleModal(v) {
+        state.modalUnit = 'l100';
+        $('unitL100').classList.add('active');
+        $('unitKmL').classList.remove('active');
+        if (v) {
+          $('vModalTitle').textContent = 'Modifica auto';
+          $('vEditId').value = v.id;
+          $('vName').value = v.name;
+          $('vPlate').value = v.plate || '';
+          $('vFuel').value = v.fuel.split(' ')[0];
+          $('vUrb').value = v.urb;
+          $('vExt').value = v.ext;
+          $('vAut').value = v.aut;
+          state.modalColors = { c: v.accent || '#0077B6', c2: v.accent2 || '#06B6D4' };
+          $('btnDeleteVehicle').style.display = state.vehicles.length > 1 ? 'inline-flex' : 'none';
+        } else {
+          $('vModalTitle').textContent = 'Aggiungi veicolo';
+          $('vEditId').value = '';
+          $('vName').value = '';
+          $('vPlate').value = '';
+          $('vFuel').value = 'Benzina';
+          $('vUrb').value = '6.5';
+          $('vExt').value = '5.2';
+          $('vAut').value = '6.8';
+          state.modalColors = { c: '#0077B6', c2: '#06B6D4' };
+          $('btnDeleteVehicle').style.display = 'none';
+        }
+        document.querySelectorAll('.swatch').forEach((s) => {
+          s.classList.toggle('active', s.dataset.c === state.modalColors.c);
+        });
+        updateConvHints();
+        $('vehicleModal').classList.add('open');
+      }
+
+      function renderFavModal() {
+        const fill = (el, arr, isFav) => {
+          if (!arr.length) {
+            el.innerHTML = `<div class="ac-empty">Nessuna tratta ${isFav ? 'salvata' : 'recente'}.</div>`;
+            return;
+          }
+          el.innerHTML = '';
+          arr.forEach((item, idx) => {
+            const row = document.createElement('div');
+            row.className = 'saved-item';
+            row.innerHTML = `
+              <button type="button" class="saved-main">
+                <div class="saved-route">${esc(item.o.label)} → ${esc(item.d.label)}</div>
+                <div class="saved-meta">Tocca per caricare e calcolare</div>
+              </button>
+              ${isFav ? `<button type="button" class="btn-del" aria-label="Elimina">×</button>` : ''}
+            `;
+            row.querySelector('.saved-main').addEventListener('click', () => {
+              state.origin = item.o;
+              state.dest = item.d;
+              $('originInput').value = item.o.label;
+              $('destInput').value = item.d.label;
+              $('btnClearOrigin').style.display = 'flex';
+              $('btnClearDest').style.display = 'flex';
+              $('favModal').classList.remove('open');
+              calculateTrip();
+            });
+            const del = row.querySelector('.btn-del');
+            if (del) {
+              del.addEventListener('click', () => {
+                state.favs.splice(idx, 1);
+                safeSet(STORAGE_KEYS.favs, state.favs);
+                $('favDot').classList.toggle('show', state.favs.length > 0);
+                renderFavModal();
+              });
+            }
+            el.appendChild(row);
+          });
+        };
+        fill($('favList'), state.favs, true);
+        fill($('recentList'), state.recents, false);
+      }
+
+      /* =====================================================================
+         9. INIZIALIZZAZIONE & EVENT LISTENERS
+         ===================================================================== */
+      function init() {
+        initTheme();
+        const savedV = safeGet(STORAGE_KEYS.vehicles, null);
+        state.vehicles = Array.isArray(savedV) && savedV.length ? savedV : JSON.parse(JSON.stringify(DEFAULT_VEHICLES));
+        const selId = safeGet(STORAGE_KEYS.selectedId, null);
+        state.selectedVehicleId = state.vehicles.some((v) => v.id === selId) ? selId : state.vehicles[0].id;
+        state.favs = safeGet(STORAGE_KEYS.favs, []);
+        state.recents = safeGet(STORAGE_KEYS.recents, []);
+        state.fuelPrice = Number(safeGet(STORAGE_KEYS.fuel, 1.800)) || 1.800;
+        $('fuelPriceInput').value = state.fuelPrice.toFixed(3);
+        $('favDot').classList.toggle('show', state.favs.length > 0);
+
+        // Precompila esempio realistico
+        state.origin = OFFLINE_CITIES.find((c) => c.name === 'Volpiano') || null;
+        state.dest = OFFLINE_CITIES.find((c) => c.name === 'Saint-Pierre') || null;
+        if (state.origin) $('originInput').value = state.origin.label;
+        if (state.dest) $('destInput').value = state.dest.label;
+
+        renderVehicles();
+        setupAutocomplete('originInput', 'originWrap', 'originDropdown', 'btnClearOrigin', 'origin');
+        setupAutocomplete('destInput', 'destWrap', 'destDropdown', 'btnClearDest', 'dest');
+
+        // Tema
+        $('btnToggleTheme').addEventListener('click', () => {
+          const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          applyThemeMode(next);
+          safeSet(STORAGE_KEYS.theme, next);
+        });
+
+        // GPS
+        $('btnGpsOrigin').addEventListener('click', () => {
+          if (!navigator.geolocation) return showToast('GPS non disponibile');
+          showToast('Rilevamento posizione...');
+          navigator.geolocation.getCurrentPosition(async (pos) => {
+            const { latitude: lat, longitude: lon } = pos.coords;
+            let place = { name: 'Posizione attuale', pr: 'IT', label: 'Posizione attuale', region: 'GPS', lat, lon, source: 'GPS' };
+            try {
+              const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=jsonv2&accept-language=it`);
+              const data = await res.json();
+              const a = data.address || {};
+              const name = a.city || a.town || a.village || a.municipality;
+              if (name) {
+                const pr = resolveProv(a);
+                place = { name, pr, label: `${name} (${pr})`, region: a.state || 'Italia', lat, lon, source: 'GPS' };
+              }
+            } catch (e) {}
+            state.origin = place;
+            $('originInput').value = place.label;
+            $('btnClearOrigin').style.display = 'flex';
+            showToast(`Partenza: ${place.label}`);
+          }, () => showToast('Permesso GPS negato o non disponibile'), { timeout: 6000 });
+        });
+
+        // Inverti
+        $('btnSwap').addEventListener('click', () => {
+          const tmpObj = state.origin;
+          state.origin = state.dest;
+          state.dest = tmpObj;
+          const tmpVal = $('originInput').value;
+          $('originInput').value = $('destInput').value;
+          $('destInput').value = tmpVal;
+        });
+
+        // Prezzo carburante
+        $('fuelPriceInput').addEventListener('input', (e) => {
+          const v = parseFloat(e.target.value);
+          if (v > 0) {
+            state.fuelPrice = v;
+            safeSet(STORAGE_KEYS.fuel, v);
+            if (state.lastResult) renderResults();
+          }
+        });
+        document.querySelectorAll('.fuel-step-btn').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.fuelPrice = Math.max(0.5, Math.min(5, +(state.fuelPrice + parseFloat(b.dataset.delta)).toFixed(3)));
+            $('fuelPriceInput').value = state.fuelPrice.toFixed(3);
+            safeSet(STORAGE_KEYS.fuel, state.fuelPrice);
+            if (state.lastResult) renderResults();
+          });
+        });
+
+        // Calcola
+        $('btnCalculate').addEventListener('click', calculateTrip);
+
+        // Quick pills
+        document.querySelectorAll('.quick-pill').forEach((p) => {
+          p.addEventListener('click', () => {
+            $('originInput').value = p.dataset.o;
+            $('destInput').value = p.dataset.d;
+            state.origin = OFFLINE_CITIES.find((c) => c.label === p.dataset.o) || null;
+            state.dest = OFFLINE_CITIES.find((c) => c.label === p.dataset.d) || null;
+            $('btnClearOrigin').style.display = 'flex';
+            $('btnClearDest').style.display = 'flex';
+            calculateTrip();
+          });
+        });
+
+        // Carpooling
+        document.querySelectorAll('.seg-btn').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.passengers = Number(b.dataset.pax);
+            document.querySelectorAll('.seg-btn').forEach((x) => x.classList.toggle('active', x === b));
+            if (state.lastResult) renderResults();
+          });
+        });
+        $('toggleRoundTrip').addEventListener('change', (e) => {
+          state.roundTrip = e.target.checked;
+          if (state.lastResult) renderResults();
+        });
+        $('toggleWear').addEventListener('change', (e) => {
+          state.includeWear = e.target.checked;
+          if (state.lastResult) renderResults();
+        });
+
+        // Modale veicolo
+        $('btnAddVehicle').addEventListener('click', () => openVehicleModal(null));
+        $('btnEditVehicle').addEventListener('click', () => openVehicleModal(getActiveVehicle()));
+        $('btnCloseVModal').addEventListener('click', () => $('vehicleModal').classList.remove('open'));
+        $('vehicleModal').addEventListener('click', (e) => { if (e.target === $('vehicleModal')) $('vehicleModal').classList.remove('open'); });
+        $('unitL100').addEventListener('click', () => setUnit('l100'));
+        $('unitKmL').addEventListener('click', () => setUnit('kml'));
+        ['vUrb','vExt','vAut'].forEach((id) => $(id).addEventListener('input', updateConvHints));
+        document.querySelectorAll('.swatch').forEach((s) => {
+          s.addEventListener('click', () => {
+            state.modalColors = { c: s.dataset.c, c2: s.dataset.c2 };
+            document.querySelectorAll('.swatch').forEach((x) => x.classList.toggle('active', x === s));
+          });
+        });
+        $('vehicleForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = $('vEditId').value || `custom-${Date.now()}`;
+          let urb = parseFloat($('vUrb').value);
+          let ext = parseFloat($('vExt').value);
+          let aut = parseFloat($('vAut').value);
+          if (state.modalUnit === 'kml') {
+            urb = +(100 / urb).toFixed(2);
+            ext = +(100 / ext).toFixed(2);
+            aut = +(100 / aut).toFixed(2);
+          }
+          const old = state.vehicles.find((x) => x.id === id);
+          const item = {
+            id,
+            brand: old ? old.brand : 'custom',
+            name: $('vName').value.trim(),
+            plate: $('vPlate').value.trim(),
+            power: $('vPlate').value.trim() || $('vFuel').value,
+            fuel: $('vFuel').value,
+            urb, ext, aut,
+            avg: +((urb + ext + aut) / 3).toFixed(2),
+            accent: state.modalColors.c,
+            accent2: state.modalColors.c2
+          };
+          const idx = state.vehicles.findIndex((x) => x.id === id);
+          if (idx >= 0) state.vehicles[idx] = item;
+          else state.vehicles.push(item);
+          state.selectedVehicleId = id;
+          safeSet(STORAGE_KEYS.vehicles, state.vehicles);
+          safeSet(STORAGE_KEYS.selectedId, id);
+          renderVehicles();
+          if (state.lastResult) renderResults();
+          $('vehicleModal').classList.remove('open');
+          showToast('Veicolo salvato!');
+        });
+        $('btnDeleteVehicle').addEventListener('click', () => {
+          const id = $('vEditId').value;
+          if (state.vehicles.length <= 1) return;
+          state.vehicles = state.vehicles.filter((v) => v.id !== id);
+          state.selectedVehicleId = state.vehicles[0].id;
+          safeSet(STORAGE_KEYS.vehicles, state.vehicles);
+          safeSet(STORAGE_KEYS.selectedId, state.selectedVehicleId);
+          renderVehicles();
+          if (state.lastResult) renderResults();
+          $('vehicleModal').classList.remove('open');
+          showToast('Veicolo eliminato');
+        });
+        $('btnResetVehicles').addEventListener('click', () => {
+          state.vehicles = JSON.parse(JSON.stringify(DEFAULT_VEHICLES));
+          state.selectedVehicleId = state.vehicles[0].id;
+          safeSet(STORAGE_KEYS.vehicles, state.vehicles);
+          safeSet(STORAGE_KEYS.selectedId, state.selectedVehicleId);
+          renderVehicles();
+          if (state.lastResult) renderResults();
+          $('vehicleModal').classList.remove('open');
+          showToast('Auto predefinite ripristinate');
+        });
+
+        // Modale Preferiti
+        $('btnOpenFav').addEventListener('click', () => { renderFavModal(); $('favModal').classList.add('open'); });
+        $('btnCloseFavModal').addEventListener('click', () => $('favModal').classList.remove('open'));
+        $('favModal').addEventListener('click', (e) => { if (e.target === $('favModal')) $('favModal').classList.remove('open'); });
+      }
+
+      document.addEventListener('DOMContentLoaded', init);
+
+      // Registrazione Service Worker (solo su http/https)
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
+            console.warn('Service Worker registration failed:', err);
+          });
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
