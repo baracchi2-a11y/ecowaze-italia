@@ -1,5 +1,5 @@
 /* EcoWaze Italia — Service Worker */
-const APP_CACHE = 'ecowaze-italia-app-v8';
+const APP_CACHE = 'ecowaze-italia-app-v10';
 const API_CACHE = 'ecowaze-italia-api-v1';
 
 const APP_SHELL = [
@@ -17,7 +17,8 @@ const APP_SHELL = [
 const API_HOSTS = new Set([
   'nominatim.openstreetmap.org',
   'photon.komoot.io',
-  'router.project-osrm.org'
+  'router.project-osrm.org',
+  'valhalla1.openstreetmap.de'
 ]);
 
 self.addEventListener('install', (event) => {
