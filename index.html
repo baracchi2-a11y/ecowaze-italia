@@ -129,9 +129,9 @@
     .app-header {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-end;
       gap: 10px;
-      padding: 4px 2px 2px;
+      padding: 2px 2px 0;
     }
 
     .brand-left {
@@ -1531,6 +1531,94 @@
       vertical-align: middle;
     }
 
+    .tire-row {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tire-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tire-pills {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .tire-custom-box {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .tire-custom-box.open {
+      display: flex;
+    }
+
+    .tire-slider {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .tire-bar-val {
+      font-size: 13px;
+      font-weight: 800;
+      min-width: 64px;
+      text-align: right;
+      color: var(--text);
+    }
+
+    .nav-actions-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn-gmaps-full {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-waze-mini {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
     /* Selettore uscita autostradale */
     .exit-card {
       background: var(--surface);
@@ -1985,18 +2073,6 @@
   <div class="app-shell">
     <!-- 1. HEADER -->
     <header class="app-header">
-      <div class="brand-left">
-        <div class="app-icon" aria-hidden="true">
-          <img src="./icons/apple-touch-icon.png" alt="" width="40" height="40" />
-        </div>
-        <div class="brand-titles">
-          <div class="brand-row">
-            <h1 class="app-title">EcoWaze Italia</h1>
-            <span id="headerBrandBadge" class="brand-badge">HYBRID</span>
-          </div>
-          <p class="app-subtitle">Consumi reali &amp; pedaggi 2026</p>
-        </div>
-      </div>
       <div class="header-actions">
         <button id="btnOpenInfo" class="icon-btn" type="button" aria-label="Info e come calcoliamo i dati">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
@@ -2073,24 +2149,27 @@
         <div class="fuel-top">
           <div>
             <div class="fuel-label-title">Prezzo carburante</div>
-            <div class="fuel-label-sub">Modifica rapida al litro</div>
+            <div class="fuel-label-sub">Inserisci prezzo al litro</div>
           </div>
           <div class="fuel-input-box">
             <input id="fuelPriceInput" class="fuel-input tabular" type="number" step="0.001" min="0.500" max="5.000" value="1.800" />
             <span class="fuel-unit">€/L</span>
           </div>
         </div>
-        <div class="fuel-steps">
-          <button class="fuel-step-btn tabular" type="button" data-delta="-0.05">-0,05</button>
-          <button class="fuel-step-btn tabular" type="button" data-delta="-0.01">-0,01</button>
-          <button class="fuel-step-btn tabular" type="button" data-delta="0.01">+0,01</button>
-          <button class="fuel-step-btn tabular" type="button" data-delta="0.05">+0,05</button>
-        </div>
-        <div class="toll-class-row" aria-label="Classe pedaggio autostradale">
-          <span class="toll-class-label">Classe pedaggio 2026</span>
-          <div class="toll-class-pills" role="group" aria-label="Classe veicolo">
-            <button id="btnClassA" class="class-pill active" type="button" data-class="A">Classe A · Auto</button>
-            <button id="btnClassB" class="class-pill" type="button" data-class="B">Classe B · SUV</button>
+        <div class="tire-row" aria-label="Pressione pneumatici">
+          <div class="tire-top">
+            <div>
+              <div class="fuel-label-title">Pressione pneumatici</div>
+              <div id="tireImpactHint" class="fuel-label-sub">Standard (2,3 bar · nessuna variazione)</div>
+            </div>
+          </div>
+          <div class="tire-pills" role="group" aria-label="Modalità pressione pneumatici">
+            <button id="btnTireStandard" class="class-pill active" type="button">Standard (2,3 bar)</button>
+            <button id="btnTireCustom" class="class-pill" type="button">Personalizzata</button>
+          </div>
+          <div id="tireCustomBox" class="tire-custom-box">
+            <input id="tirePressureSlider" class="tire-slider" type="range" min="1.4" max="3.0" step="0.1" value="2.3" aria-label="Pressione pneumatici in bar" />
+            <span id="tirePressureVal" class="tire-bar-val tabular">2,3 bar</span>
           </div>
         </div>
       </div>
@@ -2117,7 +2196,7 @@
       <div class="verdict-card">
         <div class="verdict-top">
           <span class="verdict-badge">Consigliata dal calcolo</span>
-          <span class="verdict-live">Dati live su Waze</span>
+          <span class="verdict-live">Percorso bloccato su Maps</span>
         </div>
         <h2 id="verdictTitle" class="verdict-title">—</h2>
         <p id="verdictDesc" class="verdict-desc">—</p>
@@ -2125,21 +2204,6 @@
 
       <!-- 3 Strategie -->
       <div id="strategiesContainer" style="display:flex; flex-direction:column; gap:10px;"></div>
-
-      <!-- Uscita Autostradale Specifica -->
-      <div id="exitCard" class="exit-card" style="display:none;">
-        <div class="exit-head">
-          <div class="exit-title">
-            <span>🛣️ Uscita autostradale</span>
-          </div>
-          <span id="exitCardChip" class="exit-chip tabular">Auto</span>
-        </div>
-        <select id="exitSelect" class="exit-select" aria-label="Scegli uscita autostradale per ricalcolare il pedaggio"></select>
-        <div class="exit-meta">
-          <span id="exitMetaText">Ricalcolo istantaneo su km autostradali reali.</span>
-          <a id="exitWazeBtn" class="btn-exit-waze" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">Naviga all'uscita</a>
-        </div>
-      </div>
 
       <!-- Carpooling & Extra -->
       <div class="card">
@@ -2169,15 +2233,6 @@
             <span class="switch"></span>
           </label>
         </div>
-      </div>
-
-      <!-- Waze Deep-Link Hub -->
-      <div class="card">
-        <div class="section-label" style="margin-bottom:10px;">
-          <span>Tanti percorsi su Waze</span>
-          <span>1 tap</span>
-        </div>
-        <div id="wazeHubGrid" class="hub-grid"></div>
       </div>
 
       <!-- Statistiche Nerd -->
@@ -2381,7 +2436,9 @@
         fuel: 'ecowaze_v2_fuel',
         tollClass: 'ecowaze_v3_toll_class',
         stats: 'ecowaze_v3_stats',
-        tollOverrides: 'ecowaze_v4_toll_overrides'
+        tollOverrides: 'ecowaze_v4_toll_overrides',
+        tireMode: 'ecowaze_v5_tire_mode',
+        tirePressure: 'ecowaze_v5_tire_pressure'
       };
 
       const DEFAULT_VEHICLES = [
@@ -2829,6 +2886,8 @@
         calcCounter: 0,
         stats: { trips: 0, km: 0, liters: 0, co2: 0, spent: 0, saved: 0 },
         tollOverrides: {},
+        tireMode: 'standard',
+        tirePressure: 2.3,
         modalUnit: 'l100',
         modalColors: { c: '#0077B6', c2: '#06B6D4' }
       };
@@ -2976,12 +3035,14 @@
         syncThemeColorMeta();
 
         const badge = $('headerBrandBadge');
-        if (v.brand === 'yaris' || /yaris|hybrid|ibrid/i.test(v.name)) {
-          badge.textContent = 'HYBRID';
-        } else if (v.brand === 'fiat500' || /500/i.test(v.name)) {
-          badge.textContent = '500';
-        } else {
-          badge.textContent = (v.fuel || 'AUTO').split(' ')[0].toUpperCase();
+        if (badge) {
+          if (v.brand === 'yaris' || /yaris|hybrid|ibrid/i.test(v.name)) {
+            badge.textContent = 'HYBRID';
+          } else if (v.brand === 'fiat500' || /500/i.test(v.name)) {
+            badge.textContent = '500';
+          } else {
+            badge.textContent = (v.fuel || 'AUTO').split(' ')[0].toUpperCase();
+          }
         }
       }
 
@@ -3409,6 +3470,38 @@
         return (typeof val === 'number' && Number.isFinite(val) && val >= 0) ? val : null;
       }
 
+      // Estrae fino a maxPts punti intermedi reali dalla geometria OSRM per vincolare il navigatore
+      function extractRouteWaypoints(coords, maxPts = 2) {
+        if (!Array.isArray(coords) || coords.length < 12) return [];
+        const pts = [];
+        for (let i = 1; i <= maxPts; i++) {
+          const idx = Math.floor((coords.length - 1) * (i / (maxPts + 1)));
+          const c = coords[idx];
+          if (c && Number.isFinite(c[0]) && Number.isFinite(c[1])) {
+            pts.push({ lat: +c[1].toFixed(5), lon: +c[0].toFixed(5) });
+          }
+        }
+        return pts;
+      }
+
+      // Calcola il moltiplicatore passivo di consumo legato alla pressione pneumatici (riferimento 2.3 bar)
+      function getTirePressureFactor(urbPct, extPct, autPct) {
+        if (state.tireMode !== 'custom') {
+          return { factor: 1, deltaPct: 0, bar: 2.3 };
+        }
+        const bar = Math.max(1.4, Math.min(3.0, Number(state.tirePressure) || 2.3));
+        const refBar = 2.3;
+        // La resistenza al rotolamento varia circa come (P_ref / P)^0.45 e pesa ~22% urbano, ~28% extraurbano, ~18% autostrada
+        const uW = (urbPct || 0) / 100;
+        const eW = (extPct || 0) / 100;
+        const aW = (autPct || 0) / 100;
+        const rollingShare = Math.max(0.18, Math.min(0.28, uW * 0.22 + eW * 0.28 + aW * 0.18));
+        const effectiveBar = bar > 2.8 ? 2.8 : bar;
+        const rrRatio = Math.pow(refBar / effectiveBar, 0.45) - 1;
+        const factor = Math.max(0.975, Math.min(1.18, 1 + rrRatio * rollingShare));
+        return { factor, deltaPct: (factor - 1) * 100, bar };
+      }
+
       // Analizza ogni singolo step OSRM: km reali per tipo strada, autostrada, barriere fisse e rampe
       function parseOsrmRoute(rt) {
         let kmU = 0, kmE = 0, kmA = 0;
@@ -3545,6 +3638,7 @@
           hwSteps,
           segments: Array.from(byRefMap.values()),
           crossedBarriers,
+          routeWaypoints: extractRouteWaypoints(geometryCoords, 2),
           ramps
         };
       }
@@ -3756,9 +3850,9 @@
           let parsedFree = null;
           let sourceText = 'Stima corridoio offline';
 
-          // Chiamata parallela OSRM: percorso principale (con geometria completa per rilevare barriere fisse) + senza autostrada
+          // Chiamata parallela OSRM: percorso principale + senza autostrada (entrambi con geometria completa per waypoint reali)
           const hwUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${dest.lon},${dest.lat}?overview=full&geometries=geojson&alternatives=true&steps=true`;
-          const freeUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${dest.lon},${dest.lat}?overview=false&exclude=motorway&steps=true`;
+          const freeUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${dest.lon},${dest.lat}?overview=full&geometries=geojson&exclude=motorway&steps=true`;
 
           const fetchJson = async (url, timeoutMs) => {
             const ctrl = new AbortController();
@@ -3872,7 +3966,9 @@
         const kmU = km * (spec.urbPct / 100);
         const kmE = km * (spec.extPct / 100);
         const kmA = km * (spec.autPct / 100);
-        const liters = (kmU * v.urb + kmE * v.ext + kmA * v.aut) / 100;
+        const baseLiters = (kmU * v.urb + kmE * v.ext + kmA * v.aut) / 100;
+        const tire = getTirePressureFactor(spec.urbPct, spec.extPct, spec.autPct);
+        const liters = baseLiters * tire.factor;
         const fuelCost = liters * state.fuelPrice;
         const tollCost = spec.toll * mult;
         const wearCost = state.includeWear ? km * 0.08 : 0;
@@ -3884,8 +3980,25 @@
         const co2Gkm = km > 0 ? (co2Kg * 1000) / km : 0;
         return {
           km, min, kmU, kmE, kmA, liters, fuelCost, tollCost, wearCost, total,
-          perPax: total / state.passengers, l100, kmL, avgKmh, co2Kg, co2Gkm
+          perPax: total / state.passengers, l100, kmL, avgKmh, co2Kg, co2Gkm,
+          tireDeltaPct: tire.deltaPct, tireBar: tire.bar
         };
+      }
+
+      function buildGoogleMapsUrl(origin, dest, waypoints, avoidTolls) {
+        if (!origin || !dest) return 'https://www.google.com/maps';
+        const params = new URLSearchParams({
+          api: '1',
+          origin: `${origin.lat},${origin.lon}`,
+          destination: `${dest.lat},${dest.lon}`,
+          travelmode: 'driving',
+          dir_action: 'navigate'
+        });
+        if (avoidTolls) params.set('avoid', 'tolls');
+        if (Array.isArray(waypoints) && waypoints.length) {
+          params.set('waypoints', waypoints.slice(0, 3).map((w) => `${w.lat},${w.lon}`).join('|'));
+        }
+        return `https://www.google.com/maps/dir/?${params.toString()}`;
       }
 
       function buildWazeUrl(query, coords) {
@@ -3987,8 +4100,10 @@
             urbPct: r.parsedHw.urbPct,
             extPct: r.parsedHw.extPct,
             autPct: r.parsedHw.autPct,
+            navWaypoints: r.parsedHw.routeWaypoints || [],
+            avoidTolls: false,
             desc: hwToll > 0
-              ? `${r.parsedHw.kmA.toFixed(0)} km in autostrada (${r.corridor.name}, Classe ${state.tollClass}).`
+              ? `${r.parsedHw.kmA.toFixed(0)} km in autostrada (${r.corridor.name}).`
               : 'Percorso principale senza pedaggio.'
           },
           {
@@ -4002,6 +4117,8 @@
             autPct: exitScen.autPct,
             waypoint: chosenExit ? chosenExit.label : r.corridor.waypoint,
             waypointCoords: chosenExit && chosenExit.lat ? { lat: chosenExit.lat, lon: chosenExit.lon } : null,
+            navWaypoints: (chosenExit && chosenExit.lat) ? [{ lat: chosenExit.lat, lon: chosenExit.lon }] : [],
+            avoidTolls: false,
             desc: chosenExit
               ? `Paghi ${exitScen.hwKmPaid.toFixed(0)} km di autostrada fino a ${chosenExit.label}, poi statale.`
               : 'Combina statale veloce e tratto autostradale economico.'
@@ -4016,8 +4133,10 @@
             extPct: freeExt,
             autPct: freeAut,
             waypoint: chosenExit ? chosenExit.label : r.corridor.waypoint,
+            navWaypoints: (r.parsedFree && r.parsedFree.routeWaypoints) ? r.parsedFree.routeWaypoints : [],
+            avoidTolls: true,
             desc: r.parsedFree
-              ? 'Percorso reale OSRM senza autostrade (0,00 € di pedaggio).'
+              ? 'Percorso reale senza autostrade (0,00 € di pedaggio).'
               : '100% statali e provinciali gratuite (stima 0,00 €).'
           }
         ];
@@ -4109,18 +4228,17 @@
             <div class="strat-stats tabular">
               <div><span class="stat-k">Pedaggio</span><span class="stat-v">${fmtEur(item.c.tollCost)}</span></div>
               <div><span class="stat-k">Carburante</span><span class="stat-v">${fmtEur(item.c.fuelCost)}</span></div>
-              <div><span class="stat-k">Stima Waze</span><span class="stat-v">~${Math.round(item.c.km)} km · ~${fmtMin(item.c.min)}</span></div>
+              <div><span class="stat-k">Distanza &amp; Tempo</span><span class="stat-v">~${Math.round(item.c.km)} km · ~${fmtMin(item.c.min)}</span></div>
             </div>
-            <p class="strat-note">${esc(item.desc)} (${item.c.liters.toFixed(1)} L · ${item.c.kmL.toFixed(1)} km/L)</p>
-            ${showTip ? `
-              <div class="toll-tip">
-                <span>${item.key === 'mixed' && item.waypoint ? `Imposta tappa intermedia: ${esc(item.waypoint)}` : 'Su Waze attiva: Impostazioni → Navigazione → Evita pedaggi'}</span>
-                ${item.waypoint ? `<button type="button" class="btn-copy-wp" data-wp="${esc(item.waypoint)}">Copia tappa</button>` : ''}
-              </div>
-            ` : ''}
-            <a class="btn-waze-full" href="${buildWazeUrl(r.dest.label, r.dest)}" target="_blank" rel="noopener noreferrer" data-waze-tip="${showTip ? '1' : '0'}">
-              Apri in Waze
-            </a>
+            <p class="strat-note">${esc(item.desc)} (${item.c.liters.toFixed(1)} L · ${item.c.kmL.toFixed(1)} km/L${state.tireMode === 'custom' ? ` · ${item.c.tireBar.toFixed(1)} bar` : ''})</p>
+            <div class="nav-actions-row">
+              <a class="btn-gmaps-full" href="${buildGoogleMapsUrl(r.origin, r.dest, item.navWaypoints, item.avoidTolls)}" target="_blank" rel="noopener noreferrer">
+                Apri in Google Maps
+              </a>
+              <a class="btn-waze-mini" href="${buildWazeUrl(r.dest.label, item.waypointCoords || r.dest)}" target="_blank" rel="noopener noreferrer" data-waze-tip="${showTip ? '1' : '0'}">
+                Waze
+              </a>
+            </div>
           `;
 
           if (shouldAnimate) {
@@ -4133,47 +4251,13 @@
             renderResults();
           });
 
-          const copyBtn = card.querySelector('.btn-copy-wp');
-          if (copyBtn) {
-            copyBtn.addEventListener('click', (e) => {
-              e.stopPropagation();
-              copyText(copyBtn.dataset.wp, `Tappa copiata: ${copyBtn.dataset.wp}`);
-            });
-          }
-          const wazeLink = card.querySelector('.btn-waze-full');
+          const wazeLink = card.querySelector('.btn-waze-mini');
           if (wazeLink && wazeLink.dataset.wazeTip === '1') {
-            wazeLink.addEventListener('click', () => showToast('Ricorda: attiva "Evita pedaggi" su Waze'));
+            wazeLink.addEventListener('click', () => showToast('Su Waze attiva "Evita pedaggi" se necessario'));
           }
 
           container.appendChild(card);
         });
-
-        // Selettore uscita autostradale reale
-        const exitCard = $('exitCard');
-        const exitSel = $('exitSelect');
-        if (hw.c.tollCost > 0 && r.exitOptions && r.exitOptions.length) {
-          exitCard.style.display = 'block';
-          exitSel.innerHTML = r.exitOptions.map((ex) => {
-            const sc = computeExitScenario(r, ex, state.tollClass);
-            const tDisp = fmtEur(sc.toll * (state.roundTrip ? 2 : 1));
-            const sel = chosenExit && ex.key === chosenExit.key ? 'selected' : '';
-            return `<option value="${esc(ex.key)}" ${sel}>${esc(ex.label)} — ${tDisp} (${Math.round(sc.hwKmPaid)} km A*)</option>`;
-          }).join('');
-          const savedVsFull = hw.c.tollCost - mx.c.tollCost;
-          $('exitCardChip').textContent = savedVsFull > 0 ? `-${fmtEur(savedVsFull)} pedaggio` : 'Personalizza';
-          $('exitMetaText').textContent = chosenExit
-            ? `${Math.round(exitScen.hwKmPaid)} km in autostrada · poi statale (+${Math.max(0, Math.round(mx.c.min - hw.c.min))} min)`
-            : 'Seleziona un casello per ricalcolare il pedaggio.';
-          const exitBtn = $('exitWazeBtn');
-          if (chosenExit && chosenExit.lat) {
-            exitBtn.style.display = 'inline-flex';
-            exitBtn.href = buildWazeUrl(chosenExit.label, { lat: chosenExit.lat, lon: chosenExit.lon });
-          } else {
-            exitBtn.style.display = 'none';
-          }
-        } else {
-          exitCard.style.display = 'none';
-        }
 
         // Carpooling display
         const activeStrat = computed.find((x) => x.key === state.selectedStrategyKey) || computed[0];
@@ -4181,31 +4265,6 @@
         $('paxSub').textContent = state.passengers === 1
           ? `Totale su ${activeStrat.title}`
           : `Quota a testa (÷${state.passengers}) su ${activeStrat.title}`;
-
-        // Waze Hub (10 azioni)
-        const hub = $('wazeHubGrid');
-        const wpText = activeStrat.waypoint || r.corridor.waypoint || r.origin.name;
-        const wpCoords = activeStrat.waypointCoords || null;
-        hub.innerHTML = `
-          <a class="hub-btn waze-accent" href="${buildWazeUrl(r.dest.label, r.dest)}" target="_blank" rel="noopener noreferrer"><strong>Percorso diretto</strong><span>Navigazione live</span></a>
-          <a class="hub-btn waze-accent" href="${buildWazeUrl(r.dest.label, r.dest)}" target="_blank" rel="noopener noreferrer" id="hubNoToll"><strong>Senza pedaggi</strong><span>Attiva Evita pedaggi</span></a>
-          <a class="hub-btn" href="${buildWazeUrl(r.origin.label, r.origin)}" target="_blank" rel="noopener noreferrer"><strong>Ritorno a partenza</strong><span>${esc(r.origin.name)}</span></a>
-          <a class="hub-btn" href="${buildWazeUrl(wpText, wpCoords)}" target="_blank" rel="noopener noreferrer"><strong>Tappa / Uscita</strong><span>${esc(wpText.split(' (')[0])}</span></a>
-          <a class="hub-btn" href="${buildWazeUrl('Distributore benzina ' + r.dest.name)}" target="_blank" rel="noopener noreferrer"><strong>Benzinai vicino arrivo</strong><span>Prezzi su Waze</span></a>
-          <a class="hub-btn" href="${buildWazeUrl(r.dest.label, r.dest)}" target="_blank" rel="noopener noreferrer"><strong>Civico esatto</strong><span>${esc(r.dest.title || r.dest.name)}</span></a>
-          <a class="hub-btn" href="${buildWazeUrl('Parcheggio ' + r.dest.name)}" target="_blank" rel="noopener noreferrer"><strong>Parcheggi arrivo</strong><span>Cerca sosta</span></a>
-          <button class="hub-btn" type="button" id="hubShare"><strong>Condividi stima</strong><span>WhatsApp / iOS</span></button>
-          <button class="hub-btn" type="button" id="hubSave"><strong>Salva nei Preferiti</strong><span>Accesso rapido</span></button>
-          <button class="hub-btn" type="button" id="hubCopy"><strong>Copia riepilogo</strong><span>Testo &amp; coordinate</span></button>
-        `;
-
-        $('hubNoToll').addEventListener('click', () => showToast('Su Waze attiva: Evita pedaggi'));
-        $('hubShare').addEventListener('click', () => shareTrip(activeStrat));
-        $('hubSave').addEventListener('click', () => saveCurrentFavorite());
-        $('hubCopy').addEventListener('click', () => {
-          const txt = buildShareText(activeStrat) + `\nCoordinate arrivo: ${r.dest.lat.toFixed(5)}, ${r.dest.lon.toFixed(5)}`;
-          copyText(txt, 'Riepilogo e coordinate copiati');
-        });
 
         // ====== PANNELLO STATISTICHE NERD ======
         const ac = activeStrat.c;
@@ -4257,7 +4316,7 @@
 
         $('transparencyBody').innerHTML = `
           <div style="font-size:11.5px; color:var(--text-2); margin-bottom:4px;">
-            <strong>Strategia attiva:</strong> ${esc(activeStrat.title)} · <strong>Fonte:</strong> ${esc(activeSourceText)} · <strong>Classe ${state.tollClass}</strong>
+            <strong>Strategia attiva:</strong> ${esc(activeStrat.title)} · <strong>Fonte:</strong> ${esc(activeSourceText)} · <strong>Pneumatici:</strong> ${state.tireMode === 'custom' ? `${ac.tireBar.toFixed(1)} bar (${ac.tireDeltaPct >= 0 ? '+' : ''}${ac.tireDeltaPct.toFixed(1)}% cons.)` : 'Standard (2,3 bar)'}
           </div>
 
           <div class="nerd-grid tabular">
@@ -4526,7 +4585,9 @@
         state.favs = safeGet(STORAGE_KEYS.favs, []);
         state.recents = safeGet(STORAGE_KEYS.recents, []);
         state.fuelPrice = Number(safeGet(STORAGE_KEYS.fuel, 1.800)) || 1.800;
-        state.tollClass = safeGet(STORAGE_KEYS.tollClass, 'A') === 'B' ? 'B' : 'A';
+        state.tollClass = 'A';
+        state.tireMode = safeGet(STORAGE_KEYS.tireMode, 'standard') === 'custom' ? 'custom' : 'standard';
+        state.tirePressure = Math.max(1.4, Math.min(3.0, Number(safeGet(STORAGE_KEYS.tirePressure, 2.3)) || 2.3));
         const savedOv = safeGet(STORAGE_KEYS.tollOverrides, {});
         state.tollOverrides = (savedOv && typeof savedOv === 'object') ? savedOv : {};
         const savedStats = safeGet(STORAGE_KEYS.stats, null);
@@ -4542,8 +4603,20 @@
         }
         $('fuelPriceInput').value = state.fuelPrice.toFixed(3);
         $('favDot').classList.toggle('show', state.favs.length > 0);
-        $('btnClassA').classList.toggle('active', state.tollClass === 'A');
-        $('btnClassB').classList.toggle('active', state.tollClass === 'B');
+
+        const syncTireUi = () => {
+          const isCustom = state.tireMode === 'custom';
+          $('btnTireStandard').classList.toggle('active', !isCustom);
+          $('btnTireCustom').classList.toggle('active', isCustom);
+          $('tireCustomBox').classList.toggle('open', isCustom);
+          $('tirePressureSlider').value = state.tirePressure.toFixed(1);
+          $('tirePressureVal').textContent = `${state.tirePressure.toFixed(1).replace('.', ',')} bar`;
+          const f = getTirePressureFactor(25, 45, 30);
+          $('tireImpactHint').textContent = isCustom
+            ? `Personalizzata (${state.tirePressure.toFixed(1).replace('.', ',')} bar · ${f.deltaPct >= 0 ? '+' : ''}${f.deltaPct.toFixed(1)}% consumo)`
+            : 'Standard (2,3 bar · nessuna variazione)';
+        };
+        syncTireUi();
 
         // Partenza predefinita: Via Amalia Guglielminetti, Torino · Destinazione vuota
         state.origin = {
@@ -4609,7 +4682,7 @@
           $('destInput').value = tmpVal;
         });
 
-        // Prezzo carburante
+        // Prezzo carburante (inserimento manuale)
         $('fuelPriceInput').addEventListener('input', (e) => {
           const v = parseFloat(e.target.value);
           if (v > 0) {
@@ -4618,28 +4691,26 @@
             if (state.lastResult) renderResults();
           }
         });
-        document.querySelectorAll('.fuel-step-btn').forEach((b) => {
-          b.addEventListener('click', () => {
-            state.fuelPrice = Math.max(0.5, Math.min(5, +(state.fuelPrice + parseFloat(b.dataset.delta)).toFixed(3)));
-            $('fuelPriceInput').value = state.fuelPrice.toFixed(3);
-            safeSet(STORAGE_KEYS.fuel, state.fuelPrice);
-            if (state.lastResult) renderResults();
-          });
-        });
 
-        // Classe pedaggio 2026 (A / B)
-        const setTollClass = (cls) => {
-          state.tollClass = cls;
-          safeSet(STORAGE_KEYS.tollClass, cls);
-          $('btnClassA').classList.toggle('active', cls === 'A');
-          $('btnClassB').classList.toggle('active', cls === 'B');
-          if (state.lastResult) {
-            renderResults();
-            showToast(`Pedaggio ricalcolato per Classe ${cls}`);
-          }
-        };
-        $('btnClassA').addEventListener('click', () => setTollClass('A'));
-        $('btnClassB').addEventListener('click', () => setTollClass('B'));
+        // Pressione pneumatici (Standard vs Personalizzata)
+        $('btnTireStandard').addEventListener('click', () => {
+          state.tireMode = 'standard';
+          safeSet(STORAGE_KEYS.tireMode, 'standard');
+          syncTireUi();
+          if (state.lastResult) renderResults();
+        });
+        $('btnTireCustom').addEventListener('click', () => {
+          state.tireMode = 'custom';
+          safeSet(STORAGE_KEYS.tireMode, 'custom');
+          syncTireUi();
+          if (state.lastResult) renderResults();
+        });
+        $('tirePressureSlider').addEventListener('input', (e) => {
+          state.tirePressure = parseFloat(e.target.value) || 2.3;
+          safeSet(STORAGE_KEYS.tirePressure, state.tirePressure);
+          syncTireUi();
+          if (state.lastResult) renderResults();
+        });
 
         // Calcola
         $('btnCalculate').addEventListener('click', calculateTrip);
@@ -4755,17 +4826,6 @@
         $('btnOpenInfo').addEventListener('click', () => $('infoModal').classList.add('open'));
         $('btnCloseInfoModal').addEventListener('click', () => $('infoModal').classList.remove('open'));
         $('infoModal').addEventListener('click', (e) => { if (e.target === $('infoModal')) $('infoModal').classList.remove('open'); });
-
-        // Cambio uscita autostradale specifica
-        $('exitSelect').addEventListener('change', (e) => {
-          state.selectedExitKey = e.target.value;
-          state.selectedStrategyKey = 'mixed';
-          if (state.lastResult) {
-            renderResults();
-            const chosen = (state.lastResult.exitOptions || []).find((x) => x.key === state.selectedExitKey);
-            if (chosen) showToast(`Ricalcolato con uscita ${chosen.label}`);
-          }
-        });
       }
 
       document.addEventListener('DOMContentLoaded', init);
