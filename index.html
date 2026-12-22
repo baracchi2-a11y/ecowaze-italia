@@ -4001,11 +4001,12 @@
         return `https://www.google.com/maps/dir/?${params.toString()}`;
       }
 
-      function buildWazeUrl(query, coords) {
+      function buildWazeUrl(query, coords, avoidTolls) {
+        const tollParam = avoidTolls ? '&avoid_tolls=true' : '&avoid_tolls=false';
         if (coords && coords.lat && coords.lon) {
-          return `https://waze.com/ul?ll=${coords.lat},${coords.lon}&navigate=yes`;
+          return `https://www.waze.com/ul?ll=${coords.lat},${coords.lon}&navigate=yes${tollParam}`;
         }
-        return `https://waze.com/ul?q=${encodeURIComponent(query)}&navigate=yes`;
+        return `https://www.waze.com/ul?q=${encodeURIComponent(query)}&navigate=yes${tollParam}`;
       }
 
       // Animazione fluida count-up su importi €
@@ -4235,7 +4236,7 @@
               <a class="btn-gmaps-full" href="${buildGoogleMapsUrl(r.origin, r.dest, item.navWaypoints, item.avoidTolls)}" target="_blank" rel="noopener noreferrer">
                 Apri in Google Maps
               </a>
-              <a class="btn-waze-mini" href="${buildWazeUrl(r.dest.label, item.waypointCoords || r.dest)}" target="_blank" rel="noopener noreferrer" data-waze-tip="${showTip ? '1' : '0'}">
+              <a class="btn-waze-mini" href="${buildWazeUrl(r.dest.label, item.waypointCoords || r.dest, item.avoidTolls)}" target="_blank" rel="noopener noreferrer" data-waze-tip="${showTip ? '1' : '0'}">
                 Waze
               </a>
             </div>
