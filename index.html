@@ -1670,6 +1670,44 @@
       font-weight: 900;
     }
 
+    .verif-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      margin-top: 4px;
+    }
+
+    .verif-badge.free {
+      background: rgba(16, 185, 129, 0.14);
+      color: #059669;
+    }
+
+    .verif-badge.verified {
+      background: rgba(14, 165, 233, 0.14);
+      color: #0284c7;
+    }
+
+    .verif-badge.estimated {
+      background: rgba(245, 158, 11, 0.16);
+      color: #b45309;
+    }
+
+    .verif-badge.unavailable {
+      background: rgba(239, 68, 68, 0.14);
+      color: var(--danger);
+    }
+
+    .waze-limit-note {
+      margin-top: 6px;
+      font-size: 10.5px;
+      line-height: 1.38;
+      color: var(--text-3);
+    }
+
     /* Selettore uscita autostradale */
     .exit-card {
       background: var(--surface);
@@ -2247,7 +2285,7 @@
       <div class="verdict-card">
         <div class="verdict-top">
           <span class="verdict-badge">Consigliata dal calcolo</span>
-          <span class="verdict-live">Percorso bloccato su Maps</span>
+          <span class="verdict-live">Analisi Valhalla OSM · 2026</span>
         </div>
         <h2 id="verdictTitle" class="verdict-title">—</h2>
         <p id="verdictDesc" class="verdict-desc">—</p>
@@ -2329,6 +2367,13 @@
               <option value="Elettrico">Elettrico</option>
             </select>
           </div>
+          <div style="grid-column: 1 / -1;">
+            <label class="input-label" for="vTollClass">Categoria pedaggio</label>
+            <select id="vTollClass" class="select-input">
+              <option value="A">Classe A · Auto / Moto (≤ 1,30 m asse ant.)</option>
+              <option value="B">Classe B · SUV alto / Furgone / Camper (&gt; 1,30 m)</option>
+            </select>
+          </div>
         </div>
         <div style="display:flex; align-items:center; justify-content:space-between; margin-top:2px;">
           <span class="input-label" style="margin:0;">Consumi reali</span>
@@ -2406,12 +2451,12 @@
       </div>
 
       <div class="info-section">
-        <h4>2. Distanze e segmenti stradali reali</h4>
-        <p>Usiamo il motore di routing <strong>OSRM</strong> (<code>driving</code>) su rete stradale OpenStreetMap:</p>
+        <h4>2. Distanze, segmenti e verifica senza pedaggi</h4>
+        <p>Usiamo il motore <strong>Valhalla OpenStreetMap</strong> (FOSSGIS) su grafo stradale reale (con fallback OSRM solo se Valhalla non risponde):</p>
         <ul>
-          <li>Calcoliamo la <strong>distanza e durata reali</strong> di ogni singolo segmento (<em>step</em>)</li>
-          <li>Classifichiamo automaticamente i km effettivi in <strong>Urbano</strong>, <strong>Extraurbano</strong> e <strong>Autostrada</strong> in base a sigle stradali (<code>A*</code>, <code>SS/SR/SP</code>, vie urbane) e velocità media</li>
-          <li>Per <em>Senza Pedaggi</em> interroghiamo anche il percorso reale <code>exclude=motorway</code></li>
+          <li>Analizziamo la geometria completa e <strong>ogni singola manovra</strong> (<code>toll</code>, <code>highway</code>, sigle <code>A*</code>/<code>SS/SR/SP</code>, limiti velocità) senza usare dati di traffico inventati</li>
+          <li>Per <strong>Senza Pedaggi</strong> eseguiamo ricerche dedicate (<code>use_tolls=0</code> e <code>use_highways=0</code>) e <strong>scartiamo automaticamente</strong> qualsiasi alternativa che contenga anche un solo tratto o barriera a pagamento</li>
+          <li><strong>Coerenza con Waze:</strong> Waze nei link esterni supporta <code>avoid_tolls</code> e <code>avoid_freeways</code> ma non supporta tappe multiple in un solo URL; per forzare esattamente un percorso intermedio puoi aprire le singole tappe verificate o usare Google Maps (<code>waypoints</code> + <code>avoid=tolls</code>)</li>
         </ul>
       </div>
 
@@ -2727,12 +2772,12 @@
         { id: 'to-vado', ref: 'A55', group: 'a55-vado', name: 'Barriera di Vadò', operator: 'ITP 2026', lat: 45.0028, lon: 7.7205, radiusKm: 0.48, feeA: 1.70, feeB: 1.70, replacesRefs: ['A55'] },
         { id: 'to-trofarello', ref: 'A55', group: 'a55-vado', name: 'Barriera di Trofarello', operator: 'ITP 2026', lat: 45.0002, lon: 7.7120, radiusKm: 0.48, feeA: 1.70, feeB: 1.70, replacesRefs: ['A55'] },
         // A32 Torino–Bardonecchia (SITAF, ufficiali 01/01/2026)
-        { id: 'a32-avigliana', ref: 'A32', name: 'Barriera di Avigliana', operator: 'SITAF 2026', lat: 45.0840, lon: 7.3990, radiusKm: 0.55, feeA: 5.50, feeB: 6.50, replacesRefs: ['A32'] },
-        { id: 'a32-salbertrand', ref: 'A32', name: 'Barriera di Salbertrand', operator: 'SITAF 2026', lat: 45.0720, lon: 6.8850, radiusKm: 0.55, feeA: 7.50, feeB: 8.80, replacesRefs: ['A32'] },
+        { id: 'a32-avigliana', ref: 'A32', name: 'Barriera di Avigliana', operator: 'SITAF 2026', lat: 45.0939, lon: 7.3983, radiusKm: 0.45, feeA: 5.50, feeB: 6.50, replacesRefs: ['A32'] },
+        { id: 'a32-salbertrand', ref: 'A32', name: 'Barriera di Salbertrand', operator: 'SITAF 2026', lat: 45.0720, lon: 6.8850, radiusKm: 0.45, feeA: 7.50, feeB: 8.80, replacesRefs: ['A32'] },
         // Tangenziali Milano (Milano Serravalle, ufficiali 01/01/2026)
-        { id: 'mi-terrazzano', ref: 'A50', name: 'Barriera di Terrazzano', operator: 'Serravalle 2026', lat: 45.5300, lon: 9.0400, radiusKm: 0.55, feeA: 3.50, feeB: 3.60, replacesRefs: ['A50'] },
-        { id: 'mi-vimercate', ref: 'A51', name: 'Barriera di Vimercate', operator: 'Serravalle 2026', lat: 45.6035, lon: 9.3710, radiusKm: 0.55, feeA: 2.10, feeB: 2.10, replacesRefs: ['A51'] },
-        { id: 'mi-sesto', ref: 'A52', name: 'Barriera di Sesto San Giovanni', operator: 'Serravalle 2026', lat: 45.5450, lon: 9.2280, radiusKm: 0.55, feeA: 2.70, feeB: 2.70, replacesRefs: ['A52'] }
+        { id: 'mi-terrazzano', ref: 'A50', name: 'Barriera di Terrazzano', operator: 'Serravalle 2026', lat: 45.5300, lon: 9.0400, radiusKm: 0.45, feeA: 3.50, feeB: 3.60, replacesRefs: ['A50'] },
+        { id: 'mi-vimercate', ref: 'A51', name: 'Barriera di Vimercate', operator: 'Serravalle 2026', lat: 45.6035, lon: 9.3710, radiusKm: 0.45, feeA: 2.10, feeB: 2.10, replacesRefs: ['A51'] },
+        { id: 'mi-sesto', ref: 'A52', name: 'Barriera di Sesto San Giovanni', operator: 'Serravalle 2026', lat: 45.5450, lon: 9.2280, radiusKm: 0.45, feeA: 2.70, feeB: 2.70, replacesRefs: ['A52'] }
       ];
 
       // Distanza minima (km) tra un punto {lat, lon} e una polilinea GeoJSON [[lon, lat], ...]
@@ -2768,25 +2813,31 @@
         return { distKm: Math.sqrt(bestSq), segIdx: bestIdx };
       }
 
-      // Rileva le barriere fisiche effettivamente attraversate lungo la geometria reale OSRM
-      function detectCrossedBarriers(coords, hwSteps, refSet) {
+      // Rileva le barriere fisiche effettivamente attraversate su tratti autostradali/a pedaggio (evita falsi positivi su statali parallele)
+      function detectCrossedBarriers(coords, hwSteps, refSet, hasTollSignal) {
         const crossed = [];
         const usedGroups = new Set();
-        if (coords && coords.length >= 2) {
+        const hasHwSteps = Array.isArray(hwSteps) && hwSteps.length > 0;
+        if (coords && coords.length >= 2 && (hasHwSteps || hasTollSignal)) {
           for (const b of TOLL_BARRIERS) {
             if (b.group && usedGroups.has(b.group)) continue;
+            const refMatches = (refSet && (refSet.has(b.ref) || (b.ref === 'A55' && (refSet.has('A5') || refSet.has('A32')))));
+            if (!refMatches && !hasTollSignal) continue;
+
+            // Verifica che la barriera sia vicina anche a uno step autostradale reale (non solo alla SS24/SS11 parallela)
+            let nearestCumKm = 0;
+            let bestStepDist = Infinity;
+            for (const st of hwSteps) {
+              const d = haversineKm(b, st);
+              if (d < bestStepDist) {
+                bestStepDist = d;
+                nearestCumKm = st.cumHwKm;
+              }
+            }
+            if (hasHwSteps && bestStepDist > 2.5 && !hasTollSignal) continue;
+
             const { distKm, segIdx } = minDistPointToPolylineKm(b, coords);
             if (distKm <= b.radiusKm) {
-              // Stima cumHwKm vicino alla barriera per lo scenario di uscita anticipata
-              let nearestCumKm = 0;
-              let bestStepDist = Infinity;
-              for (const st of hwSteps) {
-                const d = haversineKm(b, st);
-                if (d < bestStepDist) {
-                  bestStepDist = d;
-                  nearestCumKm = st.cumHwKm;
-                }
-              }
               crossed.push({ ...b, distKm, segIdx, cumHwKm: nearestCumKm });
               if (b.group) usedGroups.add(b.group);
             }
@@ -2794,7 +2845,7 @@
         }
         // Sistema aperto A56 Tangenziale di Napoli: barriera fissa unica su qualsiasi ingresso rilevato
         if (refSet && refSet.has('A56') && !crossed.some((x) => x.ref === 'A56')) {
-          const firstA56 = hwSteps.find((s) => s.ref === 'A56');
+          const firstA56 = (hwSteps || []).find((s) => s.ref === 'A56');
           crossed.push({
             id: 'na-a56',
             ref: 'A56',
@@ -3013,6 +3064,15 @@
 
       function getActiveVehicle() {
         return state.vehicles.find((v) => v.id === state.selectedVehicleId) || state.vehicles[0];
+      }
+
+      function getVehicleTollClass(v) {
+        if (v && (v.tollClass === 'A' || v.tollClass === 'B')) return v.tollClass;
+        const txt = `${(v && v.name) || ''} ${(v && v.power) || ''} ${(v && v.plate) || ''}`;
+        if (/\b(classe\s*b|suv|camper|furgon[ei]|van|ducato|sprinter|transit|daily|boxer|jumper|crafter|master|trafic|vivaro|talento|pickup|pick-up|defender|wrangler|land\s*cruiser|classe\s*g|x5|x7|q7|q8|gle|gls|xc90|cayenne|touareg)\b/i.test(txt)) {
+          return 'B';
+        }
+        return 'A';
       }
 
       function haversineKm(a, b) {
@@ -3601,6 +3661,268 @@
         return out;
       }
 
+      // Decodifica polyline6 (precisione 1e-6) di Valhalla in [[lon, lat], ...]
+      function decodePolyline6(encoded) {
+        if (!encoded || typeof encoded !== 'string') return [];
+        const coords = [];
+        let index = 0, lat = 0, lon = 0;
+        const len = encoded.length;
+        while (index < len) {
+          let b, shift = 0, result = 0;
+          do {
+            b = encoded.charCodeAt(index++) - 63;
+            result |= (b & 0x1f) << shift;
+            shift += 5;
+          } while (b >= 0x20 && index < len);
+          lat += (result & 1) ? ~(result >> 1) : (result >> 1);
+          shift = 0;
+          result = 0;
+          do {
+            b = encoded.charCodeAt(index++) - 63;
+            result |= (b & 0x1f) << shift;
+            shift += 5;
+          } while (b >= 0x20 && index < len);
+          lon += (result & 1) ? ~(result >> 1) : (result >> 1);
+          coords.push([lon / 1e6, lat / 1e6]);
+        }
+        return coords;
+      }
+
+      // Estrae sigla autostradale italiana (anche da strade europee E612/E35/E64 quando la tratta è a pedaggio)
+      function extractMotorwayRef(rawText, lat, lon, isToll) {
+        const upText = String(rawText || '').toUpperCase();
+        const tokens = upText.split(/[;\s,|/]+/).filter(Boolean);
+        for (const tok of tokens) {
+          if (/^A\d+[A-Z]?$/.test(tok) || /^RA\d+$/.test(tok)) return tok;
+        }
+        if (isToll) {
+          if (/\bE\s*612\b/.test(upText) && lat >= 45.10 && lon <= 8.0) return 'A5';
+          if (/\bE\s*64\b/.test(upText)) return (lon <= 7.80 && lat <= 45.18) ? 'A55' : 'A4';
+          if (/\bE\s*35\b/.test(upText)) return 'A1';
+          if (/\bE\s*70\b/.test(upText)) return (lon <= 7.62 && lat >= 45.03) ? 'A32' : (lon <= 9.6 ? 'A21' : 'A4');
+          if (/\bE\s*25\b/.test(upText)) return lat >= 45.35 ? 'A5' : 'A26';
+          if (/\bE\s*80\b/.test(upText)) return lon <= 9.0 ? 'A10' : 'A12';
+          if (/\bE\s*45\b/.test(upText)) return lat >= 45.1 ? 'A22' : 'A1';
+        }
+        return '';
+      }
+
+      // Analizza un trip Valhalla (geometria reale polyline6 + manovre toll/highway)
+      function parseValhallaTrip(trip) {
+        if (!trip || !trip.summary || !Array.isArray(trip.legs) || !trip.legs.length) return null;
+        const leg = trip.legs[0];
+        const coords = decodePolyline6(leg.shape);
+        if (coords.length < 2 || !Array.isArray(leg.maneuvers) || !leg.maneuvers.length) return null;
+
+        let kmU = 0, kmE = 0, kmA = 0, paidKm = 0;
+        let hasTollManeuver = false;
+        const hwSteps = [];
+        const byRefMap = new Map();
+        const refSet = new Set();
+        const checkpoints = [];
+        const seenCp = new Set();
+        let cumHwKm = 0;
+        let cumKm = 0;
+
+        const mans = leg.maneuvers;
+        mans.forEach((m) => {
+          const distKm = Number(m.length) || 0;
+          const durMin = (Number(m.time) || 0) / 60;
+          const avgKmh = durMin > 0.02 ? (distKm / (durMin / 60)) : 40;
+          const sIdx = Math.max(0, Math.min(coords.length - 1, m.begin_shape_index || 0));
+          const eIdx = Math.max(sIdx, Math.min(coords.length - 1, m.end_shape_index || sIdx));
+          const startCoord = coords[sIdx];
+          const lon = startCoord[0];
+          const lat = startCoord[1];
+          const namesArr = Array.isArray(m.street_names) ? m.street_names : [];
+          const joinedNames = namesArr.join(' ');
+          const isTollMan = Boolean(m.toll);
+          if (isTollMan) hasTollManeuver = true;
+
+          const mwRef = extractMotorwayRef(joinedNames, lat, lon, isTollMan);
+          const isFreeMotorwayRef = /^(A2|A19|A29|A53|A54|A90|A91|A93|RA\d+)$/i.test(mwRef);
+          const isExtRoad = Boolean(m.highway) || /\b(SS|SR|SP|SC|NSA|S\.S\.|S\.P\.|S\.R\.|superstrada|tangenziale)\b/i.test(joinedNames);
+
+          if ((isTollMan || mwRef) && distKm > 0) {
+            const refKey = mwRef || 'A';
+            refSet.add(refKey);
+            kmA += distKm;
+            if (isTollMan && !isFreeMotorwayRef) paidKm += distKm;
+
+            // Calcola lunghezza geometrica della manovra per integrare punto-punto la tariffa reale
+            let polyDist = 0;
+            const subSegs = [];
+            for (let i = sIdx; i < eIdx; i++) {
+              const a = { lat: coords[i][1], lon: coords[i][0] };
+              const b = { lat: coords[i + 1][1], lon: coords[i + 1][0] };
+              const d = haversineKm(a, b);
+              if (d > 0) {
+                polyDist += d;
+                subSegs.push({ lat: (a.lat + b.lat) / 2, lon: (a.lon + b.lon) / 2, d });
+              }
+            }
+            const scale = polyDist > 0.02 ? (distKm / polyDist) : 1;
+            const effectiveSubSegs = subSegs.length ? subSegs : [{ lat, lon, d: distKm }];
+
+            effectiveSubSegs.forEach((ss) => {
+              const partKm = ss.d * (subSegs.length ? scale : 1);
+              const info = getStepRate(mwRef, ss.lat, ss.lon);
+              // Tratto effettivamente a pagamento solo se segnalato da Valhalla come toll=true (evita falsi positivi su tratti gratuiti come A4 TO–Rondissone o A55/A50/A7 urbani)
+              const isFreeSeg = !isTollMan || !!info.free || isFreeMotorwayRef;
+              const rate = isFreeSeg ? 0 : info.rate;
+              const segName = info.segName;
+              cumHwKm += partKm;
+              hwSteps.push({
+                ref: refKey,
+                segName,
+                rate,
+                free: isFreeSeg,
+                hasTollSignal: isTollMan && !isFreeMotorwayRef,
+                km: partKm,
+                lat: ss.lat,
+                lon: ss.lon,
+                cumHwKm
+              });
+              const prev = byRefMap.get(segName) || {
+                ref: refKey,
+                segName,
+                rate,
+                free: isFreeSeg,
+                hasTollSignal: false,
+                km: 0,
+                rawToll: 0
+              };
+              if (isTollMan && !isFreeMotorwayRef) prev.hasTollSignal = true;
+              prev.km += partKm;
+              prev.rawToll += isFreeSeg ? 0 : (partKm * rate);
+              byRefMap.set(segName, prev);
+            });
+          } else if (distKm > 0) {
+            if (isExtRoad || avgKmh >= 48) kmE += distKm;
+            else kmU += distKm;
+          }
+
+          if (namesArr.length && distKm >= 0.45 && cumKm >= 1.5) {
+            const cpLabel = namesArr[0].trim();
+            const key = cpLabel.toLowerCase();
+            if (cpLabel.length >= 3 && !seenCp.has(key)) {
+              checkpoints.push({
+                label: cpLabel.length > 26 ? cpLabel.slice(0, 25) + '…' : cpLabel,
+                lat: +lat.toFixed(5),
+                lon: +lon.toFixed(5),
+                kmAt: +cumKm.toFixed(1)
+              });
+              seenCp.add(key);
+            }
+          }
+          cumKm += distKm;
+        });
+
+        const crossedBarriers = detectCrossedBarriers(coords, hwSteps, refSet, Boolean(trip.summary.has_toll) || hasTollManeuver);
+        const hasSettimoBarrier = crossedBarriers.some((b) => b.clampA5South);
+        if (hasSettimoBarrier) {
+          const a5Key = 'A5 ITP (Torino–Quincinetto)';
+          const a5Seg = byRefMap.get(a5Key);
+          if (a5Seg) {
+            let trimmedKm = 0, trimmedToll = 0;
+            for (const st of hwSteps) {
+              if (st.segName !== a5Key) continue;
+              if (st.lat >= 45.1454) {
+                trimmedKm += st.km;
+                trimmedToll += st.km * st.rate;
+              } else {
+                st.coveredByBarrier = true;
+              }
+            }
+            if (trimmedKm > 0.05) {
+              a5Seg.km = trimmedKm;
+              a5Seg.rawToll = trimmedToll;
+            } else {
+              byRefMap.delete(a5Key);
+            }
+          }
+        }
+
+        // Seleziona max 3 checkpoint ben distribuiti
+        const totalKmRaw = Number(trip.summary.length) || (kmU + kmE + kmA);
+        const chosenCps = [];
+        if (checkpoints.length && totalKmRaw >= 3) {
+          for (let k = 1; k <= 3; k++) {
+            const target = totalKmRaw * (k / 4);
+            let best = null, bestDiff = Infinity;
+            for (const cp of checkpoints) {
+              const diff = Math.abs(cp.kmAt - target);
+              if (diff < bestDiff) { bestDiff = diff; best = cp; }
+            }
+            if (best && !chosenCps.some((x) => x.label === best.label || haversineKm(x, best) < 1.2)) {
+              chosenCps.push(best);
+            }
+          }
+        }
+
+        const totalKm = Math.max(0.5, kmU + kmE + kmA);
+        return {
+          provider: 'Valhalla',
+          isVerifiedComplete: true,
+          hasTollFlag: Boolean(trip.summary.has_toll),
+          hasTollManeuver,
+          hasHighwayFlag: Boolean(trip.summary.has_highway),
+          paidKm,
+          km: Math.max(1, totalKmRaw),
+          min: Math.max(2, (Number(trip.summary.time) || 0) / 60),
+          kmU, kmE, kmA,
+          urbPct: (kmU / totalKm) * 100,
+          extPct: (kmE / totalKm) * 100,
+          autPct: (kmA / totalKm) * 100,
+          refs: Array.from(refSet),
+          hwSteps,
+          segments: Array.from(byRefMap.values()),
+          crossedBarriers,
+          checkpoints: chosenCps,
+          routeWaypoints: chosenCps.length ? chosenCps.map((c) => ({ lat: c.lat, lon: c.lon })) : extractRouteWaypoints(coords, 2),
+          ramps: []
+        };
+      }
+
+      // Validatore rigoroso: verifica consistenza reale del percorso prima di mostrarlo
+      function validateRouteCandidate(parsed, requiredMode, tollClass, corr) {
+        if (!parsed || !parsed.isVerifiedComplete || !Number.isFinite(parsed.km) || parsed.km <= 0 || !Number.isFinite(parsed.min) || parsed.min <= 0) {
+          return { valid: false, reason: 'Dati percorso incompleti', toll: 0, breakdown: [], tollStatus: 'unavailable' };
+        }
+        const tollRes = computeTollFromSegments(parsed.segments, tollClass, corr, parsed.crossedBarriers);
+        let toll = (corr && corr.tollFixed === 0) ? 0 : tollRes.toll;
+        const breakdown = (corr && corr.tollFixed === 0)
+          ? tollRes.breakdown.map((b) => ({ ...b, free: true, toll: 0 }))
+          : tollRes.breakdown;
+
+        const hasAnyTollSignal = parsed.hasTollFlag || parsed.hasTollManeuver || parsed.crossedBarriers.length > 0 || parsed.paidKm > 0.05 || toll > 0;
+
+        if (requiredMode === 'toll_free') {
+          if (hasAnyTollSignal) {
+            return {
+              valid: false,
+              reason: 'Contiene tratte o barriere a pagamento',
+              toll,
+              breakdown,
+              tollStatus: 'unavailable'
+            };
+          }
+          return { valid: true, reason: '', toll: 0, breakdown: [], tollStatus: 'free_verified' };
+        }
+
+        if (toll === 0 && !hasAnyTollSignal) {
+          return { valid: true, reason: '', toll: 0, breakdown, tollStatus: 'free_verified' };
+        }
+        const onlyBarriers = breakdown.length > 0 && breakdown.every((b) => b.isBarrier || b.free);
+        return {
+          valid: true,
+          reason: '',
+          toll,
+          breakdown,
+          tollStatus: onlyBarriers ? 'verified' : 'estimated'
+        };
+      }
+
       // Analizza ogni singolo step OSRM: km reali per tipo strada, autostrada, barriere fisse e rampe
       function parseOsrmRoute(rt) {
         let kmU = 0, kmE = 0, kmA = 0;
@@ -3687,7 +4009,7 @@
           });
         });
 
-        const crossedBarriers = detectCrossedBarriers(geometryCoords, hwSteps, refSet);
+        const crossedBarriers = detectCrossedBarriers(geometryCoords, hwSteps, refSet, false);
         const hasSettimoBarrier = crossedBarriers.some((b) => b.clampA5South);
         if (hasSettimoBarrier) {
           // Evita doppio conteggio dei km A5/raccordo a sud della Barriera di Settimo Torinese
@@ -3731,7 +4053,14 @@
           : extractRouteWaypoints(geometryCoords, 2);
 
         const totalKm = Math.max(0.5, kmU + kmE + kmA);
+        const paidKm = Array.from(byRefMap.values()).reduce((acc, s) => acc + (s.free ? 0 : s.km), 0);
         return {
+          provider: 'OSRM',
+          isVerifiedComplete: Boolean(geometryCoords.length >= 2),
+          hasTollFlag: paidKm > 0.05 || crossedBarriers.length > 0,
+          hasTollManeuver: paidKm > 0.05,
+          hasHighwayFlag: kmA > 0.05,
+          paidKm,
           km: Math.max(2, (rt.distance || 0) / 1000),
           min: Math.max(5, (rt.duration || 0) / 60),
           kmU, kmE, kmA,
@@ -3778,10 +4107,27 @@
           });
         });
 
-        // 2) Tratte chiuse a calcolo chilometrico (escluse quelle sostituite da barriera fissa)
+        // 2) Tratte chiuse a calcolo chilometrico + fallback per sistemi aperti se m.toll=true senza barriera geografica
         (segments || []).forEach((seg) => {
           if (replacedRefs.has(seg.ref)) return;
-          if (!seg.free && seg.rate === 0) return;
+          if (!seg.free && seg.rate === 0) {
+            const mr = MOTORWAY_RATES[seg.ref];
+            if (mr && mr.openFallbackFeeA && seg.hasTollSignal) {
+              const fbFee = tollClass === 'B' ? (mr.openFallbackFeeB ?? mr.openFallbackFeeA) : mr.openFallbackFeeA;
+              sum += fbFee;
+              breakdown.push({
+                ref: seg.ref,
+                segName: `${mr.name} (barriera stimata)`,
+                operator: 'Sistema aperto 2026',
+                isBarrier: true,
+                km: seg.km,
+                rate: 0,
+                free: false,
+                toll: fbFee
+              });
+            }
+            return;
+          }
           const segToll = seg.free ? 0 : seg.rawToll * mult;
           sum += segToll;
           breakdown.push({
@@ -3924,7 +4270,10 @@
 
         const btn = $('btnCalculate');
         btn.disabled = true;
-        $('calcLabel').innerHTML = '<span class="spinner"></span><span>Analisi strade, uscite e pedaggi…</span>';
+        // Azzera i risultati precedenti per impedire qualsiasi riuso di dati vecchi
+        state.lastResult = null;
+        $('resultsSection').style.display = 'none';
+        $('calcLabel').innerHTML = '<span class="spinner"></span><span>Analisi e verifica percorsi reali…</span>';
 
         try {
           const [origin, dest] = await Promise.all([
@@ -3951,14 +4300,30 @@
           ].slice(0, 8);
           safeSet(STORAGE_KEYS.recents, state.recents);
 
-          let parsedHw = null;
-          let parsedAlt = null;
-          let parsedFree = null;
-          let sourceText = 'Stima corridoio offline';
-
-          // Chiamata parallela OSRM stile Michelin: percorso principale + alternative + senza autostrada
-          const hwUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${dest.lon},${dest.lat}?overview=full&geometries=geojson&alternatives=true&steps=true`;
-          const freeUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${dest.lon},${dest.lat}?overview=full&geometries=geojson&exclude=motorway&steps=true`;
+          const postValhalla = async (autoOpts, timeoutMs) => {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+            try {
+              const res = await fetch('https://valhalla1.openstreetmap.de/route', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: ctrl.signal,
+                body: JSON.stringify({
+                  locations: [{ lat: origin.lat, lon: origin.lon }, { lat: dest.lat, lon: dest.lon }],
+                  costing: 'auto',
+                  costing_options: { auto: autoOpts },
+                  alternates: 2,
+                  language: 'it-IT'
+                })
+              });
+              if (!res.ok) return null;
+              return await res.json();
+            } catch (e) {
+              return null;
+            } finally {
+              clearTimeout(timer);
+            }
+          };
 
           const fetchJson = async (url, timeoutMs) => {
             const ctrl = new AbortController();
@@ -3974,88 +4339,117 @@
             }
           };
 
-          const [hwData, freeData] = await Promise.all([
-            fetchJson(hwUrl, 6000),
-            fetchJson(freeUrl, 6000)
+          // 1) Richieste parallele su Valhalla: con pedaggi, senza pedaggi (scorrevole), senza pedaggi né autostrade (rigido)
+          const [vTollRes, vNoTollSmoothRes, vNoTollStrictRes] = await Promise.all([
+            postValhalla({ use_tolls: 1 }, 9000),
+            postValhalla({ use_tolls: 0 }, 9000),
+            postValhalla({ use_tolls: 0, use_highways: 0 }, 9000)
           ]);
 
-          if (hwData && hwData.routes && hwData.routes.length) {
-            parsedHw = parseOsrmRoute(hwData.routes[0]);
-            if (hwData.routes.length > 1) {
-              parsedAlt = parseOsrmRoute(hwData.routes[1]);
+          const collectValhallaTrips = (data) => {
+            if (!data || !data.trip) return [];
+            const list = [data.trip];
+            if (Array.isArray(data.alternates)) {
+              data.alternates.forEach((a) => { if (a && a.trip) list.push(a.trip); });
             }
-            sourceText = 'Michelin-style OSRM + Tariffe 2026';
-          }
-          if (freeData && freeData.routes && freeData.routes.length) {
-            parsedFree = parseOsrmRoute(freeData.routes[0]);
-            sourceText = 'Michelin-style OSRM + Tariffe 2026';
+            return list.map(parseValhallaTrip).filter(Boolean);
+          };
+
+          let tollCandidates = collectValhallaTrips(vTollRes);
+          let freeCandidates = [
+            ...collectValhallaTrips(vNoTollStrictRes),
+            ...collectValhallaTrips(vNoTollSmoothRes)
+          ];
+
+          let sourceText = 'Valhalla OSM (verificato)';
+
+          // Fallback OSRM solo se Valhalla non risponde (OSRM non supporta exclude=motorway sul demo pubblico)
+          if (!tollCandidates.length) {
+            const hwUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${dest.lon},${dest.lat}?overview=full&geometries=geojson&alternatives=true&steps=true`;
+            const hwData = await fetchJson(hwUrl, 6000);
+            if (hwData && Array.isArray(hwData.routes) && hwData.routes.length) {
+              tollCandidates = hwData.routes.map(parseOsrmRoute).filter(Boolean);
+              sourceText = 'OSRM fallback + Tariffe 2026';
+            }
           }
 
-          const refs = parsedHw ? parsedHw.refs : [];
+          if (!tollCandidates.length) {
+            showToast('Servizio percorsi non raggiungibile. Riprova tra qualche secondo.');
+            return;
+          }
+
+          const parsedHw = tollCandidates[0];
+          const activeTollClass = getVehicleTollClass(getActiveVehicle());
+          const allRefs = new Set(parsedHw.refs || []);
+          freeCandidates.forEach((c) => (c.refs || []).forEach((rf) => allRefs.add(rf)));
+          const refs = Array.from(allRefs);
           const corr = detectCorridor(origin, dest, refs);
 
-          let baseKm = parsedHw ? parsedHw.km : 0;
-          let baseMin = parsedHw ? parsedHw.min : 0;
-          if (!baseKm) {
-            const air = haversineKm(origin, dest);
-            baseKm = Math.max(3, air * (corr.alpine ? 1.38 : 1.28));
-            baseMin = Math.max(6, (baseKm / (corr.alpine ? 72 : 84)) * 60);
-            const estAut = baseKm > 60 ? 0.74 : (baseKm > 25 ? 0.52 : (baseKm > 12 ? 0.25 : 0));
-            const estUrb = baseKm > 60 ? 0.11 : (baseKm > 20 ? 0.22 : 0.45);
-            const estExt = Math.max(0, 1 - estAut - estUrb);
-            const fakeSegs = (corr.rate > 0 && estAut > 0) ? [{
-              ref: refs[0] || 'A',
-              segName: corr.name,
-              rate: corr.rate,
-              free: false,
-              km: baseKm * estAut,
-              rawToll: baseKm * estAut * corr.rate
-            }] : [];
-            parsedHw = {
-              km: baseKm, min: baseMin,
-              kmU: baseKm * estUrb, kmE: baseKm * estExt, kmA: baseKm * estAut,
-              urbPct: estUrb * 100, extPct: estExt * 100, autPct: estAut * 100,
-              refs, hwSteps: [], segments: fakeSegs, crossedBarriers: [], checkpoints: [], routeWaypoints: [], ramps: []
-            };
+          // Valida percorso principale
+          const hwVal = validateRouteCandidate(parsedHw, 'toll', activeTollClass, corr);
+          const hwToll = hwVal.toll;
+          const hwBreakdown = hwVal.breakdown;
+
+          // Valida RIGOROSAMENTE le candidate "Senza pedaggi": scarta chiunque abbia toll=true o barriere o tratte a pagamento
+          const validFreeList = [];
+          for (const cand of [...freeCandidates, ...tollCandidates]) {
+            const vFree = validateRouteCandidate(cand, 'toll_free', activeTollClass, corr);
+            if (vFree.valid) {
+              validFreeList.push(cand);
+            }
           }
 
-          // Calcolo pedaggio reale dai segmenti autostradali e dalle barriere fisse 2026
-          const tollRes = computeTollFromSegments(parsedHw.segments, state.tollClass, corr, parsedHw.crossedBarriers);
-          let hwToll = tollRes.toll;
-          let hwBreakdown = tollRes.breakdown;
-
-          let altToll = 0;
-          if (parsedAlt) {
-            const altTollRes = computeTollFromSegments(parsedAlt.segments, state.tollClass, corr, parsedAlt.crossedBarriers);
-            altToll = corr.tollFixed === 0 ? 0 : altTollRes.toll;
+          // Scegli miglior percorso senza pedaggi: veloce, ma preferisce solo-statali se il ritardo è contenuto (<=15 min e <=30%)
+          let parsedFree = null;
+          let freeValidationReason = '';
+          if (validFreeList.length) {
+            const fastestFree = validFreeList.reduce((b, c) => (c.min < b.min ? c : b), validFreeList[0]);
+            const strictNonHw = validFreeList
+              .filter((c) => !c.hasHighwayFlag)
+              .sort((a, b) => a.km - b.km || a.min - b.min)[0];
+            if (strictNonHw && (strictNonHw.min - fastestFree.min <= 15 || strictNonHw.min <= fastestFree.min * 1.3)) {
+              parsedFree = strictNonHw;
+            } else {
+              parsedFree = fastestFree;
+            }
+          } else {
+            freeValidationReason = 'Nessuna alternativa 100% priva di tratte o barriere a pagamento trovata su questa tratta.';
           }
 
-          // Se tratta gratuita esplicita (es. Sicilia/Sardegna/A2)
-          if (corr.tollFixed === 0) {
-            hwToll = 0;
-            hwBreakdown = hwBreakdown.map((b) => ({ ...b, free: true, toll: 0 }));
+          // Valida alternativa reale (diversa sia da HW sia da FREE)
+          let parsedAlt = null;
+          let altVal = null;
+          const altPool = [...tollCandidates.slice(1), ...freeCandidates];
+          for (const cand of altPool) {
+            if (parsedFree && Math.abs(cand.km - parsedFree.km) < 0.8 && Math.abs(cand.min - parsedFree.min) < 2) continue;
+            const vRes = validateRouteCandidate(cand, 'any', activeTollClass, corr);
+            if (!vRes.valid) continue;
+            const distinctDist = Math.abs(cand.km - parsedHw.km) >= 1.2;
+            const diffToll = Math.abs(vRes.toll - hwToll) >= 0.2;
+            if (distinctDist || diffToll) {
+              parsedAlt = cand;
+              altVal = vRes;
+              break;
+            }
           }
 
+          const baseKm = parsedHw.km;
+          const baseMin = parsedHw.min;
           const exitOptions = buildExitOptions(parsedHw, origin, dest, corr);
 
-          // Scegli un'uscita intermedia consigliata (intorno a ~40-55% del tratto autostradale)
-          let defaultExitKey = 'auto';
-          if (exitOptions.length) {
-            const bestExit = exitOptions.reduce((best, cur) => (
-              Math.abs(cur.hwKmFraction - 0.48) < Math.abs(best.hwKmFraction - 0.48) ? cur : best
-            ), exitOptions[0]);
-            defaultExitKey = bestExit.key;
-          }
-
           state.calcCounter += 1;
-          state.selectedExitKey = defaultExitKey;
+          state.selectedExitKey = 'auto';
           state.selectedStrategyKey = 'auto';
           state.lastResult = {
             calcId: state.calcCounter,
             origin, dest, refs, sourceText, corridor: corr,
             parsedHw, parsedAlt, parsedFree,
+            freeValidationReason,
             hwTollRaw: hwToll,
-            altTollRaw: altToll,
+            hwTollStatus: hwVal.tollStatus,
+            altTollRaw: altVal ? altVal.toll : 0,
+            altTollStatus: altVal ? altVal.tollStatus : 'unavailable',
+            altBreakdown: altVal ? altVal.breakdown : [],
             hwBreakdown,
             exitOptions,
             baseKm, baseMin,
@@ -4117,8 +4511,10 @@
         return `https://www.google.com/maps/dir/?${params.toString()}`;
       }
 
-      function buildWazeUrl(query, coords, avoidTolls) {
-        const tollParam = avoidTolls ? '&avoid_tolls=true' : '&avoid_tolls=false';
+      function buildWazeUrl(query, coords, avoidTolls, avoidFreeways) {
+        const noToll = Boolean(avoidTolls);
+        const noFreeway = avoidFreeways !== undefined ? Boolean(avoidFreeways) : noToll;
+        const tollParam = `&avoid_tolls=${noToll ? 'true' : 'false'}&avoid_freeways=${noFreeway ? 'true' : 'false'}`;
         if (coords && coords.lat && coords.lon) {
           return `https://www.waze.com/ul?ll=${coords.lat},${coords.lon}&navigate=yes${tollParam}`;
         }
@@ -4173,9 +4569,11 @@
         if (!r) return;
         const v = getActiveVehicle();
 
-        // Ricalcola pedaggio HW dinamicamente se cambia Classe A/B o se esiste un pedaggio reale salvato dall'utente
-        const tollRes = computeTollFromSegments(r.parsedHw.segments, state.tollClass, r.corridor, r.parsedHw.crossedBarriers);
-        const calcToll = r.corridor.tollFixed === 0 ? 0 : tollRes.toll;
+        // Ricalcola pedaggio HW dinamicamente in base alla categoria veicolo o ricevuta reale salvata
+        const activeTollClass = getVehicleTollClass(v);
+        state.tollClass = activeTollClass;
+        const hwVal = validateRouteCandidate(r.parsedHw, 'toll', activeTollClass, r.corridor);
+        const calcToll = hwVal.toll;
         const overrideToll = getActiveTollOverride(r);
         const hwToll = overrideToll !== null ? overrideToll : calcToll;
         const hwBreakdown = overrideToll !== null
@@ -4189,131 +4587,142 @@
               free: overrideToll === 0,
               toll: overrideToll
             }]
-          : (r.corridor.tollFixed === 0
-              ? tollRes.breakdown.map((b) => ({ ...b, free: true, toll: 0 }))
-              : tollRes.breakdown);
+          : hwVal.breakdown;
+        const hwTollStatus = overrideToll !== null ? 'verified' : hwVal.tollStatus;
         r.hwTollRaw = hwToll;
         r.hwBreakdown = hwBreakdown;
-        const activeSourceText = overrideToll !== null ? 'OSRM + Pedaggio reale salvato' : r.sourceText;
+        const activeSourceText = overrideToll !== null ? `${r.sourceText} + Ricevuta salvata` : r.sourceText;
 
-        // Uscita selezionata per strategia Misto Bilanciato
-        const chosenExit = (r.exitOptions || []).find((e) => e.key === state.selectedExitKey) || (r.exitOptions || [])[0] || null;
-        const exitScen = computeExitScenario(r, chosenExit, state.tollClass);
-
-        // Senza pedaggi: reale da OSRM exclude=motorway se disponibile, altrimenti fallback
-        const freeKm = r.parsedFree ? r.parsedFree.km : r.baseKm * 1.11;
-        const freeMin = r.parsedFree ? r.parsedFree.min : r.baseMin * 1.35;
-        const freeUrb = r.parsedFree ? r.parsedFree.urbPct : 24;
-        const freeExt = r.parsedFree ? r.parsedFree.extPct : 76;
-        const freeAut = r.parsedFree ? r.parsedFree.autPct : 0;
-
-        const hasRealAlt = Boolean(r.parsedAlt && Math.abs(r.parsedAlt.km - r.baseKm) >= 0.8);
-        const mixedCheckpoints = hasRealAlt
-          ? (r.parsedAlt.checkpoints || [])
-          : ((chosenExit && chosenExit.lat) ? [{ label: chosenExit.label.split(' (')[0], lat: chosenExit.lat, lon: chosenExit.lon }] : []);
+        const hwIsAlreadyFree = hwToll === 0 && !r.parsedHw.hasTollFlag;
+        const freeSameAsHw = Boolean(r.parsedFree && Math.abs(r.parsedFree.km - r.baseKm) < 0.8 && Math.abs(r.parsedFree.min - r.baseMin) < 2);
 
         const stratSpecs = [
           {
             key: 'hw',
-            title: 'Michelin Consigliato',
+            title: hwIsAlreadyFree ? 'Percorso Principale · Senza Pedaggi' : 'Percorso Con Pedaggi',
             km: r.baseKm,
             min: r.baseMin,
             toll: hwToll,
+            tollStatus: hwTollStatus,
+            breakdown: hwBreakdown,
             urbPct: r.parsedHw.urbPct,
             extPct: r.parsedHw.extPct,
             autPct: r.parsedHw.autPct,
             checkpoints: r.parsedHw.checkpoints || [],
             navWaypoints: r.parsedHw.routeWaypoints || [],
-            avoidTolls: false,
+            avoidTolls: hwIsAlreadyFree,
+            avoidFreeways: hwIsAlreadyFree && !r.parsedHw.hasHighwayFlag,
+            available: true,
             desc: hwToll > 0
-              ? `${r.parsedHw.kmA.toFixed(0)} km in autostrada (${r.corridor.name}).`
-              : 'Percorso principale senza pedaggio.'
-          },
-          hasRealAlt ? {
-            key: 'mixed',
-            title: 'Percorso Alternativo',
-            km: r.parsedAlt.km,
-            min: r.parsedAlt.min,
-            toll: r.altTollRaw || 0,
-            urbPct: r.parsedAlt.urbPct,
-            extPct: r.parsedAlt.extPct,
-            autPct: r.parsedAlt.autPct,
-            checkpoints: mixedCheckpoints,
-            navWaypoints: r.parsedAlt.routeWaypoints || [],
-            avoidTolls: (r.altTollRaw || 0) === 0,
-            desc: (r.altTollRaw || 0) > 0
-              ? `Itinerario alternativo reale (${r.parsedAlt.kmA.toFixed(0)} km autostrada).`
-              : 'Itinerario alternativo reale senza pedaggio.'
-          } : {
-            key: 'mixed',
-            title: chosenExit ? `Misto · ${chosenExit.label.split(' (')[0]}` : 'Michelin Economico',
-            km: exitScen.km,
-            min: exitScen.min,
-            toll: hwToll > 0 ? Math.min(hwToll, exitScen.toll) : 0,
-            urbPct: exitScen.urbPct,
-            extPct: exitScen.extPct,
-            autPct: exitScen.autPct,
-            waypoint: chosenExit ? chosenExit.label : r.corridor.waypoint,
-            waypointCoords: chosenExit && chosenExit.lat ? { lat: chosenExit.lat, lon: chosenExit.lon } : null,
-            checkpoints: mixedCheckpoints,
-            navWaypoints: (chosenExit && chosenExit.lat) ? [{ lat: chosenExit.lat, lon: chosenExit.lon }] : [],
-            avoidTolls: false,
-            desc: chosenExit
-              ? `Paghi ${exitScen.hwKmPaid.toFixed(0)} km di autostrada fino a ${chosenExit.label}, poi statale.`
-              : 'Combina statale veloce e tratto autostradale economico.'
-          },
-          {
-            key: 'free',
-            title: 'Senza Pedaggi',
-            km: freeKm,
-            min: freeMin,
-            toll: 0,
-            urbPct: freeUrb,
-            extPct: freeExt,
-            autPct: freeAut,
-            waypoint: chosenExit ? chosenExit.label : r.corridor.waypoint,
-            checkpoints: (r.parsedFree && r.parsedFree.checkpoints) ? r.parsedFree.checkpoints : [],
-            navWaypoints: (r.parsedFree && r.parsedFree.routeWaypoints) ? r.parsedFree.routeWaypoints : [],
-            avoidTolls: true,
-            desc: r.parsedFree
-              ? 'Percorso reale senza autostrade (0,00 € di pedaggio).'
-              : '100% statali e provinciali gratuite (stima 0,00 €).'
+              ? `${r.parsedHw.kmA.toFixed(1)} km in autostrada (${r.corridor.name}).`
+              : 'Percorso principale verificato senza pedaggi.'
           }
         ];
 
-        const computed = stratSpecs.map((s) => ({ ...s, c: computeCost(v, s) }));
+        if (r.parsedAlt) {
+          const altVal = validateRouteCandidate(r.parsedAlt, 'any', activeTollClass, r.corridor);
+          if (altVal.valid) {
+            stratSpecs.push({
+              key: 'mixed',
+              title: altVal.toll === 0 ? 'Alternativo Senza Pedaggi' : 'Percorso Alternativo',
+              km: r.parsedAlt.km,
+              min: r.parsedAlt.min,
+              toll: altVal.toll,
+              tollStatus: altVal.tollStatus,
+              breakdown: altVal.breakdown,
+              urbPct: r.parsedAlt.urbPct,
+              extPct: r.parsedAlt.extPct,
+              autPct: r.parsedAlt.autPct,
+              checkpoints: r.parsedAlt.checkpoints || [],
+              navWaypoints: r.parsedAlt.routeWaypoints || [],
+              avoidTolls: altVal.toll === 0,
+              avoidFreeways: altVal.toll === 0 && !r.parsedAlt.hasHighwayFlag,
+              available: true,
+              desc: altVal.toll > 0
+                ? `Alternativa reale (${r.parsedAlt.kmA.toFixed(1)} km autostrada).`
+                : 'Alternativa reale verificata senza pedaggio.'
+            });
+          }
+        }
+
+        if (r.parsedFree && !freeSameAsHw) {
+          stratSpecs.push({
+            key: 'free',
+            title: 'Senza Pedaggi (Verificato)',
+            km: r.parsedFree.km,
+            min: r.parsedFree.min,
+            toll: 0,
+            tollStatus: 'free_verified',
+            breakdown: [],
+            urbPct: r.parsedFree.urbPct,
+            extPct: r.parsedFree.extPct,
+            autPct: r.parsedFree.autPct,
+            checkpoints: r.parsedFree.checkpoints || [],
+            navWaypoints: r.parsedFree.routeWaypoints || [],
+            avoidTolls: true,
+            avoidFreeways: !r.parsedFree.hasHighwayFlag,
+            available: true,
+            desc: r.parsedFree.hasHighwayFlag
+              ? 'Percorso reale verificato: 0 tratte a pagamento e 0 barriere (usa solo superstrade gratuite).'
+              : 'Percorso reale verificato: 100% strade ordinarie senza autostrade né pedaggi.'
+          });
+        } else if (!r.parsedFree) {
+          stratSpecs.push({
+            key: 'free',
+            title: 'Senza Pedaggi',
+            km: 0,
+            min: 0,
+            toll: 0,
+            tollStatus: 'unavailable',
+            breakdown: [],
+            urbPct: 0, extPct: 0, autPct: 0,
+            checkpoints: [],
+            navWaypoints: [],
+            avoidTolls: true,
+            avoidFreeways: true,
+            available: false,
+            desc: r.freeValidationReason || 'Nessun percorso 100% senza pedaggi verificato per questa tratta.'
+          });
+        }
+
+        const computed = stratSpecs.map((s) => ({
+          ...s,
+          c: s.available ? computeCost(v, s) : { km: 0, min: 0, kmU: 0, kmE: 0, kmA: 0, liters: 0, fuelCost: 0, tollCost: 0, wearCost: 0, total: 0, perPax: 0, l100: 0, kmL: 0, avgKmh: 0, co2Kg: 0, co2Gkm: 0, tireDeltaPct: 0, tireBar: 2.3 }
+        }));
         const hw = computed[0];
-        const mx = computed[1];
-        const fr = computed[2];
+        const fr = computed.find((x) => x.key === 'free' && x.available) || null;
+        const mx = computed.find((x) => x.key === 'mixed' && x.available) || null;
 
         // Algoritmo decisione automatica (soglia valore del tempo: 0,22 €/min = ~13,20 €/h)
-        const saveEuro = hw.c.total - fr.c.total;
-        const extraMin = Math.max(1, fr.c.min - hw.c.min);
-        const eurPerMin = saveEuro / extraMin;
+        const saveEuro = fr ? (hw.c.total - fr.c.total) : 0;
+        const extraMin = fr ? Math.max(1, fr.c.min - hw.c.min) : 0;
+        const eurPerMin = (fr && extraMin > 0) ? (saveEuro / extraMin) : 0;
 
         let bestKey = 'hw';
-        let verdictTitle = 'Autostrada Veloce';
+        let verdictTitle = hw.title;
         let verdictDesc = '';
 
         if (hw.c.tollCost <= 0.1) {
           bestKey = 'hw';
           verdictTitle = 'Percorso Diretto (Gratuito)';
-          verdictDesc = `Nessun pedaggio su questa tratta: il percorso principale ti fa risparmiare tempo e carburante con la ${v.name}.`;
-        } else if (extraMin < 6 || eurPerMin > 0.35) {
+          verdictDesc = `Nessun pedaggio verificato su questa tratta (${fmtEur(hw.c.fuelCost)} di carburante con la ${v.name}).`;
+        } else if (fr && saveEuro > 0 && (extraMin < 6 || eurPerMin > 0.35)) {
           bestKey = 'free';
           verdictTitle = 'Senza Pedaggi';
-          verdictDesc = `Evitando l'autostrada risparmi ${fmtEur(saveEuro)} con ~${Math.round(extraMin)} min in più (${fmtEur(eurPerMin)}/min): il pedaggio non giustifica il tempo risparmiato.`;
-        } else if (eurPerMin >= 0.22) {
+          verdictDesc = `Evitando i pedaggi risparmi ${fmtEur(saveEuro)} con ~${Math.round(extraMin)} min in più (${fmtEur(eurPerMin)}/min).`;
+        } else if (mx && mx.c.total < hw.c.total && (hw.c.total - mx.c.total) / Math.max(1, mx.c.min - hw.c.min) >= 0.22) {
           bestKey = 'mixed';
           verdictTitle = mx.title;
-          verdictDesc = `Compromesso ideale: paghi ${fmtEur(mx.c.tollCost)} invece di ${fmtEur(hw.c.tollCost)} e risparmi ${fmtEur(hw.c.total - mx.c.total)} mantenendo un tempo competitivo.`;
+          verdictDesc = `Alternativa reale conveniente: ${fmtEur(mx.c.total)} totali rispetto a ${fmtEur(hw.c.total)}.`;
         } else {
           bestKey = 'hw';
-          verdictTitle = 'Autostrada Veloce';
-          verdictDesc = `Il pedaggio (${fmtEur(hw.c.tollCost)}) costa ${fmtEur(eurPerMin)} per minuto risparmiato (~${Math.round(extraMin)} min in meno): sotto la soglia di 0,22 €/min conviene l'autostrada.`;
+          verdictTitle = hw.title;
+          verdictDesc = fr
+            ? `Il pedaggio (${fmtEur(hw.c.tollCost)}) costa ${fmtEur(eurPerMin)} per minuto risparmiato (~${Math.round(extraMin)} min in meno rispetto al percorso senza pedaggi).`
+            : `Percorso principale con pedaggio (${fmtEur(hw.c.tollCost)}): nessuna alternativa 100% senza pedaggi verificata.`;
         }
 
-        if (state.selectedStrategyKey === 'auto') {
+        if (state.selectedStrategyKey === 'auto' || !computed.some((x) => x.key === state.selectedStrategyKey && x.available)) {
           state.selectedStrategyKey = bestKey;
         }
 
@@ -4322,7 +4731,7 @@
 
         // Registra statistiche locali una sola volta per calcolo
         const bestStrat = computed.find((x) => x.key === bestKey) || hw;
-        const maxTotal = Math.max(hw.c.total, mx.c.total, fr.c.total);
+        const maxTotal = Math.max(...computed.filter((x) => x.available).map((x) => x.c.total));
         if (!r.statsRecorded) {
           r.statsRecorded = true;
           state.stats.trips = (state.stats.trips || 0) + 1;
@@ -4342,21 +4751,46 @@
           }
         }
 
-        // Render 3 card strategia
+        // Render card strategie validate
         const container = $('strategiesContainer');
         container.innerHTML = '';
         computed.forEach((item) => {
           const isBest = item.key === bestKey;
           const isSel = item.key === state.selectedStrategyKey;
-          const pillText = isBest ? 'Consigliata' : (item.key === 'hw' ? 'Più veloce' : item.key === 'mixed' ? 'Uscita scelta' : 'Zero pedaggi');
-          const showTip = (item.key === 'free' || item.key === 'mixed') && hw.c.tollCost > 0;
+          const pillText = !item.available
+            ? 'Non disponibile'
+            : (isBest ? 'Consigliata' : (item.key === 'hw' ? 'Con pedaggi' : item.key === 'mixed' ? 'Alternativa' : 'Zero pedaggi'));
           const card = document.createElement('div');
           card.className = 'strategy-card' + (isSel ? ' selected' : '');
+
+          if (!item.available) {
+            card.innerHTML = `
+              <div class="strat-head">
+                <div>
+                  <div class="strat-title-row">
+                    <h3 class="strat-title">${esc(item.title)}</h3>
+                    <span class="strat-pill">${esc(pillText)}</span>
+                  </div>
+                  <span class="verif-badge unavailable">Verifica fallita / non garantito senza pedaggi</span>
+                </div>
+              </div>
+              <p class="strat-note" style="margin-top:8px;">${esc(item.desc)}</p>
+            `;
+            container.appendChild(card);
+            return;
+          }
+
+          const verifMap = {
+            free_verified: { cls: 'free', txt: 'Senza pedaggi verificato (0 tratte/barriere)' },
+            verified: { cls: 'verified', txt: 'Pedaggio verificato (barriere / ricevuta)' },
+            estimated: { cls: 'estimated', txt: 'Pedaggio stimato su tratte chiuse (tariffe 2026)' }
+          };
+          const vBadge = verifMap[item.tollStatus] || verifMap.estimated;
           const cps = Array.isArray(item.checkpoints) ? item.checkpoints : [];
           const pointsBoxHtml = `
             <div class="route-points-box">
               <div class="route-points-head">
-                <span>Punti percorso per Waze (${cps.length} tappe)</span>
+                <span>Tappe intermedie verificate per Waze (${cps.length})</span>
                 <div class="route-points-actions">
                   ${cps.length ? `<button type="button" class="btn-mini-pill btn-copy-pts">Copia punti</button>` : ''}
                   <button type="button" class="btn-mini-pill primary btn-save-route">Salva</button>
@@ -4364,11 +4798,11 @@
               </div>
               <div class="route-points-list">
                 ${cps.map((pt, idx) => `
-                  <a class="wp-chip-link" href="${buildWazeUrl(pt.label, pt, item.avoidTolls)}" target="_blank" rel="noopener noreferrer">
+                  <a class="wp-chip-link" href="${buildWazeUrl(pt.label, pt, item.avoidTolls, item.avoidFreeways)}" target="_blank" rel="noopener noreferrer">
                     <strong>${idx + 1}.</strong> ${esc(pt.label)}
                   </a>
                 `).join('')}
-                <a class="wp-chip-link" href="${buildWazeUrl(r.dest.label, r.dest, item.avoidTolls)}" target="_blank" rel="noopener noreferrer">
+                <a class="wp-chip-link" href="${buildWazeUrl(r.dest.label, r.dest, item.avoidTolls, item.avoidFreeways)}" target="_blank" rel="noopener noreferrer">
                   <strong>Arrivo:</strong> ${esc(r.dest.title || r.dest.name)}
                 </a>
               </div>
@@ -4382,6 +4816,7 @@
                   <h3 class="strat-title">${esc(item.title)}</h3>
                   <span class="strat-pill ${isBest ? 'best' : ''}">${esc(pillText)}</span>
                 </div>
+                <span class="verif-badge ${vBadge.cls}">${esc(vBadge.txt)}</span>
               </div>
               <div class="strat-cost-box tabular">
                 <div class="strat-total" data-target="${item.c.total}">${fmtEur(item.c.total)}</div>
@@ -4391,7 +4826,7 @@
             <div class="strat-stats tabular">
               <div><span class="stat-k">Pedaggio</span><span class="stat-v">${fmtEur(item.c.tollCost)}</span></div>
               <div><span class="stat-k">Carburante</span><span class="stat-v">${fmtEur(item.c.fuelCost)}</span></div>
-              <div><span class="stat-k">Distanza &amp; Tempo</span><span class="stat-v">~${Math.round(item.c.km)} km · ~${fmtMin(item.c.min)}</span></div>
+              <div><span class="stat-k">Distanza &amp; Tempo</span><span class="stat-v">${item.c.km.toFixed(1)} km · ${fmtMin(item.c.min)}</span></div>
             </div>
             <p class="strat-note">${esc(item.desc)} (${item.c.liters.toFixed(1)} L · ${item.c.kmL.toFixed(1)} km/L${state.tireMode === 'custom' ? ` · ${item.c.tireBar.toFixed(1)} bar` : ''})</p>
             ${pointsBoxHtml}
@@ -4399,9 +4834,14 @@
               <a class="btn-gmaps-full" href="${buildGoogleMapsUrl(r.origin, r.dest, item.navWaypoints, item.avoidTolls)}" target="_blank" rel="noopener noreferrer">
                 Apri in Google Maps
               </a>
-              <a class="btn-waze-mini" href="${buildWazeUrl(r.dest.label, r.dest, item.avoidTolls)}" target="_blank" rel="noopener noreferrer" data-waze-tip="${showTip ? '1' : '0'}">
-                Waze
+              <a class="btn-waze-mini" href="${buildWazeUrl(r.dest.label, r.dest, item.avoidTolls, item.avoidFreeways)}" target="_blank" rel="noopener noreferrer">
+                Apri con Waze
               </a>
+            </div>
+            <div class="waze-limit-note">
+              ${item.avoidTolls
+                ? 'Waze apre con <code>avoid_tolls=true</code>' + (item.avoidFreeways ? ' + <code>avoid_freeways=true</code>' : '') + '. Waze non supporta tappe multiple in un solo link: usa le tappe sopra o Google Maps per vincolare la traiettoria esatta.'
+                : 'Waze apre con <code>avoid_tolls=false</code>. Per vincolare la traiettoria esatta usa le tappe sopra o Google Maps.'}
             </div>
           `;
 
@@ -4436,30 +4876,26 @@
             });
           }
 
-          const wazeLink = card.querySelector('.btn-waze-mini');
-          if (wazeLink && wazeLink.dataset.wazeTip === '1') {
-            wazeLink.addEventListener('click', () => showToast('Su Waze attiva "Evita pedaggi" se necessario'));
-          }
-
           container.appendChild(card);
         });
 
         // Carpooling display
-        const activeStrat = computed.find((x) => x.key === state.selectedStrategyKey) || computed[0];
+        const activeStrat = computed.find((x) => x.key === state.selectedStrategyKey && x.available) || computed[0];
         $('paxPrice').textContent = fmtEur(activeStrat.c.perPax);
         $('paxSub').textContent = state.passengers === 1
           ? `Totale su ${activeStrat.title}`
           : `Quota a testa (÷${state.passengers}) su ${activeStrat.title}`;
 
-        // ====== PANNELLO STATISTICHE NERD ======
+        // ====== PANNELLO STATISTICHE NERD (coerente con la strategia selezionata) ======
         const ac = activeStrat.c;
         const costPerKm = ac.km > 0 ? ac.total / ac.km : 0;
         const costPerMin = ac.min > 0 ? ac.total / ac.min : 0;
         const fuelPerKm = ac.km > 0 ? ac.fuelCost / ac.km : 0;
         const mult = state.roundTrip ? 2 : 1;
+        const activeBd = Array.isArray(activeStrat.breakdown) ? activeStrat.breakdown : [];
 
-        const hwBreakdownHtml = hwBreakdown.length
-          ? hwBreakdown.map((b) => `
+        const hwBreakdownHtml = activeBd.length
+          ? activeBd.map((b) => `
               <div class="hw-row tabular">
                 <div>
                   <span class="hw-ref-tag ${b.free ? 'free' : (b.isBarrier ? 'barrier' : '')}">${esc(b.isBarrier ? (b.ref === 'REALE' ? 'REALE' : 'BARRIERA') : b.ref)}</span>
@@ -4471,9 +4907,9 @@
                 </div>
               </div>
             `).join('')
-          : `<div style="font-size:11.5px; color:var(--text-2);">Nessun tratto autostradale a pagamento rilevato su questo percorso.</div>`;
+          : `<div style="font-size:11.5px; color:var(--text-2);">${activeStrat.tollStatus === 'free_verified' ? 'Verificato: nessuna tratta o barriera a pagamento su questo percorso (0,00 €).' : 'Nessun tratto autostradale a pagamento rilevato su questo percorso.'}</div>`;
 
-        const overrideHtml = `
+        const overrideHtml = activeStrat.key === 'hw' ? `
           <div class="toll-override-bar">
             <span>${overrideToll !== null ? `Override attivo: <strong>${fmtEur(overrideToll)}</strong>` : 'Hai la ricevuta reale (Telepass / UnipolMove)?'}</span>
             <div class="toll-override-form">
@@ -4482,9 +4918,9 @@
               ${overrideToll !== null ? `<button type="button" class="btn-mini-pill danger" id="btnResetTollOverride">Auto</button>` : ''}
             </div>
           </div>
-        `;
+        ` : '';
 
-        const cmpRows = computed.map((item) => {
+        const cmpRows = computed.filter((item) => item.available).map((item) => {
           const dEur = item.c.total - hw.c.total;
           const dMin = item.c.min - hw.c.min;
           const dLit = item.c.liters - hw.c.liters;
@@ -4649,10 +5085,11 @@
         const stratTitle = strat ? strat.title : 'Percorso';
         const checkpoints = strat && Array.isArray(strat.checkpoints) ? strat.checkpoints : [];
         const avoidTolls = strat ? !!strat.avoidTolls : false;
+        const avoidFreeways = strat ? !!strat.avoidFreeways : avoidTolls;
         const existingIdx = state.favs.findIndex((f) => (
           f.o.label === origin.label && f.d.label === dest.label && (f.stratTitle || '') === stratTitle
         ));
-        const entry = { o: origin, d: dest, stratTitle, checkpoints, avoidTolls, ts: Date.now() };
+        const entry = { o: origin, d: dest, stratTitle, checkpoints, avoidTolls, avoidFreeways, ts: Date.now() };
         if (existingIdx >= 0) {
           state.favs[existingIdx] = entry;
           safeSet(STORAGE_KEYS.favs, state.favs);
@@ -4700,6 +5137,7 @@
           $('vName').value = v.name;
           $('vPlate').value = v.plate || '';
           $('vFuel').value = v.fuel.split(' ')[0];
+          $('vTollClass').value = getVehicleTollClass(v);
           $('vUrb').value = v.urb;
           $('vExt').value = v.ext;
           $('vAut').value = v.aut;
@@ -4711,6 +5149,7 @@
           $('vName').value = '';
           $('vPlate').value = '';
           $('vFuel').value = 'Benzina';
+          $('vTollClass').value = 'A';
           $('vUrb').value = '6.5';
           $('vExt').value = '5.2';
           $('vAut').value = '6.8';
@@ -4740,8 +5179,8 @@
               : 'Tocca per caricare e calcolare';
             const ptsHtml = isFav && pts.length
               ? `<div class="route-points-list" style="margin-top:6px;">
-                  ${pts.map((pt, i) => `<a class="wp-chip-link" href="${buildWazeUrl(pt.label, pt, item.avoidTolls)}" target="_blank" rel="noopener noreferrer"><strong>${i + 1}.</strong> ${esc(pt.label)}</a>`).join('')}
-                  <a class="wp-chip-link" href="${buildWazeUrl(item.d.label, item.d, item.avoidTolls)}" target="_blank" rel="noopener noreferrer"><strong>Arrivo Waze</strong></a>
+                  ${pts.map((pt, i) => `<a class="wp-chip-link" href="${buildWazeUrl(pt.label, pt, item.avoidTolls, item.avoidFreeways)}" target="_blank" rel="noopener noreferrer"><strong>${i + 1}.</strong> ${esc(pt.label)}</a>`).join('')}
+                  <a class="wp-chip-link" href="${buildWazeUrl(item.d.label, item.d, item.avoidTolls, item.avoidFreeways)}" target="_blank" rel="noopener noreferrer"><strong>Arrivo Waze</strong></a>
                 </div>`
               : '';
             row.innerHTML = `
@@ -4985,6 +5424,7 @@
             plate: $('vPlate').value.trim(),
             power: $('vPlate').value.trim() || $('vFuel').value,
             fuel: $('vFuel').value,
+            tollClass: $('vTollClass').value === 'B' ? 'B' : 'A',
             urb, ext, aut,
             avg: +((urb + ext + aut) / 3).toFixed(2),
             accent: state.modalColors.c,
