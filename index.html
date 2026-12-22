@@ -1619,6 +1619,57 @@
       text-decoration: none;
     }
 
+    .route-points-box {
+      margin-top: 9px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .route-points-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-2);
+    }
+
+    .route-points-actions {
+      display: flex;
+      gap: 5px;
+    }
+
+    .route-points-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .wp-chip-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .wp-chip-link strong {
+      color: var(--accent);
+      font-weight: 900;
+    }
+
     /* Selettore uscita autostradale */
     .exit-card {
       background: var(--surface);
@@ -3502,6 +3553,54 @@
         return { factor, deltaPct: (factor - 1) * 100, bar };
       }
 
+      // Estrae punti chiave reali nominati (strade/svincoli) lungo il percorso per navigazione guidata su Waze e Maps
+      function extractRouteCheckpoints(rt, maxPts = 3) {
+        const legs = (rt && rt.legs) || [];
+        const steps = [];
+        let cumKm = 0;
+        legs.forEach((leg) => {
+          (leg.steps || []).forEach((s) => {
+            const distKm = (s.distance || 0) / 1000;
+            const loc = (s.maneuver && s.maneuver.location) || null;
+            const name = String(s.name || '').trim();
+            const ref = String(s.ref || '').trim();
+            const label = ref && name && !name.includes(ref) ? `${ref} (${name})` : (ref || name);
+            if (loc && label && label.length >= 3 && distKm >= 0.35) {
+              steps.push({ label, lat: +loc[1].toFixed(5), lon: +loc[0].toFixed(5), kmAt: cumKm, distKm });
+            }
+            cumKm += distKm;
+          });
+        });
+        if (!steps.length || cumKm < 3) return [];
+        const out = [];
+        const seen = new Set();
+        for (let i = 1; i <= maxPts; i++) {
+          const targetKm = cumKm * (i / (maxPts + 1));
+          let best = null;
+          let bestDiff = Infinity;
+          for (const st of steps) {
+            const diff = Math.abs(st.kmAt - targetKm);
+            if (diff < bestDiff) {
+              bestDiff = diff;
+              best = st;
+            }
+          }
+          if (best && !seen.has(best.label.toLowerCase())) {
+            const tooClose = out.some((p) => haversineKm(p, best) < 1.2);
+            if (!tooClose) {
+              seen.add(best.label.toLowerCase());
+              out.push({
+                label: best.label.length > 26 ? best.label.slice(0, 25) + '…' : best.label,
+                lat: best.lat,
+                lon: best.lon,
+                kmAt: +best.kmAt.toFixed(1)
+              });
+            }
+          }
+        }
+        return out;
+      }
+
       // Analizza ogni singolo step OSRM: km reali per tipo strada, autostrada, barriere fisse e rampe
       function parseOsrmRoute(rt) {
         let kmU = 0, kmE = 0, kmA = 0;
@@ -3626,6 +3725,11 @@
           }
         }
 
+        const checkpoints = extractRouteCheckpoints(rt, 3);
+        const routeWaypoints = checkpoints.length
+          ? checkpoints.map((c) => ({ lat: c.lat, lon: c.lon }))
+          : extractRouteWaypoints(geometryCoords, 2);
+
         const totalKm = Math.max(0.5, kmU + kmE + kmA);
         return {
           km: Math.max(2, (rt.distance || 0) / 1000),
@@ -3638,7 +3742,8 @@
           hwSteps,
           segments: Array.from(byRefMap.values()),
           crossedBarriers,
-          routeWaypoints: extractRouteWaypoints(geometryCoords, 2),
+          checkpoints,
+          routeWaypoints,
           ramps
         };
       }
@@ -3847,10 +3952,11 @@
           safeSet(STORAGE_KEYS.recents, state.recents);
 
           let parsedHw = null;
+          let parsedAlt = null;
           let parsedFree = null;
           let sourceText = 'Stima corridoio offline';
 
-          // Chiamata parallela OSRM: percorso principale + senza autostrada (entrambi con geometria completa per waypoint reali)
+          // Chiamata parallela OSRM stile Michelin: percorso principale + alternative + senza autostrada
           const hwUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${dest.lon},${dest.lat}?overview=full&geometries=geojson&alternatives=true&steps=true`;
           const freeUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${dest.lon},${dest.lat}?overview=full&geometries=geojson&exclude=motorway&steps=true`;
 
@@ -3875,11 +3981,14 @@
 
           if (hwData && hwData.routes && hwData.routes.length) {
             parsedHw = parseOsrmRoute(hwData.routes[0]);
-            sourceText = 'OSRM + Barriere/Tariffe 2026';
+            if (hwData.routes.length > 1) {
+              parsedAlt = parseOsrmRoute(hwData.routes[1]);
+            }
+            sourceText = 'Michelin-style OSRM + Tariffe 2026';
           }
           if (freeData && freeData.routes && freeData.routes.length) {
             parsedFree = parseOsrmRoute(freeData.routes[0]);
-            sourceText = 'OSRM + Barriere/Tariffe 2026';
+            sourceText = 'Michelin-style OSRM + Tariffe 2026';
           }
 
           const refs = parsedHw ? parsedHw.refs : [];
@@ -3906,7 +4015,7 @@
               km: baseKm, min: baseMin,
               kmU: baseKm * estUrb, kmE: baseKm * estExt, kmA: baseKm * estAut,
               urbPct: estUrb * 100, extPct: estExt * 100, autPct: estAut * 100,
-              refs, hwSteps: [], segments: fakeSegs, crossedBarriers: [], ramps: []
+              refs, hwSteps: [], segments: fakeSegs, crossedBarriers: [], checkpoints: [], routeWaypoints: [], ramps: []
             };
           }
 
@@ -3914,6 +4023,12 @@
           const tollRes = computeTollFromSegments(parsedHw.segments, state.tollClass, corr, parsedHw.crossedBarriers);
           let hwToll = tollRes.toll;
           let hwBreakdown = tollRes.breakdown;
+
+          let altToll = 0;
+          if (parsedAlt) {
+            const altTollRes = computeTollFromSegments(parsedAlt.segments, state.tollClass, corr, parsedAlt.crossedBarriers);
+            altToll = corr.tollFixed === 0 ? 0 : altTollRes.toll;
+          }
 
           // Se tratta gratuita esplicita (es. Sicilia/Sardegna/A2)
           if (corr.tollFixed === 0) {
@@ -3938,8 +4053,9 @@
           state.lastResult = {
             calcId: state.calcCounter,
             origin, dest, refs, sourceText, corridor: corr,
-            parsedHw, parsedFree,
+            parsedHw, parsedAlt, parsedFree,
             hwTollRaw: hwToll,
+            altTollRaw: altToll,
             hwBreakdown,
             exitOptions,
             baseKm, baseMin,
@@ -4091,25 +4207,46 @@
         const freeExt = r.parsedFree ? r.parsedFree.extPct : 76;
         const freeAut = r.parsedFree ? r.parsedFree.autPct : 0;
 
+        const hasRealAlt = Boolean(r.parsedAlt && Math.abs(r.parsedAlt.km - r.baseKm) >= 0.8);
+        const mixedCheckpoints = hasRealAlt
+          ? (r.parsedAlt.checkpoints || [])
+          : ((chosenExit && chosenExit.lat) ? [{ label: chosenExit.label.split(' (')[0], lat: chosenExit.lat, lon: chosenExit.lon }] : []);
+
         const stratSpecs = [
           {
             key: 'hw',
-            title: 'Autostrada Veloce',
+            title: 'Michelin Consigliato',
             km: r.baseKm,
             min: r.baseMin,
             toll: hwToll,
             urbPct: r.parsedHw.urbPct,
             extPct: r.parsedHw.extPct,
             autPct: r.parsedHw.autPct,
+            checkpoints: r.parsedHw.checkpoints || [],
             navWaypoints: r.parsedHw.routeWaypoints || [],
             avoidTolls: false,
             desc: hwToll > 0
               ? `${r.parsedHw.kmA.toFixed(0)} km in autostrada (${r.corridor.name}).`
               : 'Percorso principale senza pedaggio.'
           },
-          {
+          hasRealAlt ? {
             key: 'mixed',
-            title: chosenExit ? `Uscita ${chosenExit.label.split(' (')[0]}` : 'Misto Bilanciato',
+            title: 'Percorso Alternativo',
+            km: r.parsedAlt.km,
+            min: r.parsedAlt.min,
+            toll: r.altTollRaw || 0,
+            urbPct: r.parsedAlt.urbPct,
+            extPct: r.parsedAlt.extPct,
+            autPct: r.parsedAlt.autPct,
+            checkpoints: mixedCheckpoints,
+            navWaypoints: r.parsedAlt.routeWaypoints || [],
+            avoidTolls: (r.altTollRaw || 0) === 0,
+            desc: (r.altTollRaw || 0) > 0
+              ? `Itinerario alternativo reale (${r.parsedAlt.kmA.toFixed(0)} km autostrada).`
+              : 'Itinerario alternativo reale senza pedaggio.'
+          } : {
+            key: 'mixed',
+            title: chosenExit ? `Misto · ${chosenExit.label.split(' (')[0]}` : 'Michelin Economico',
             km: exitScen.km,
             min: exitScen.min,
             toll: hwToll > 0 ? Math.min(hwToll, exitScen.toll) : 0,
@@ -4118,6 +4255,7 @@
             autPct: exitScen.autPct,
             waypoint: chosenExit ? chosenExit.label : r.corridor.waypoint,
             waypointCoords: chosenExit && chosenExit.lat ? { lat: chosenExit.lat, lon: chosenExit.lon } : null,
+            checkpoints: mixedCheckpoints,
             navWaypoints: (chosenExit && chosenExit.lat) ? [{ lat: chosenExit.lat, lon: chosenExit.lon }] : [],
             avoidTolls: false,
             desc: chosenExit
@@ -4134,6 +4272,7 @@
             extPct: freeExt,
             autPct: freeAut,
             waypoint: chosenExit ? chosenExit.label : r.corridor.waypoint,
+            checkpoints: (r.parsedFree && r.parsedFree.checkpoints) ? r.parsedFree.checkpoints : [],
             navWaypoints: (r.parsedFree && r.parsedFree.routeWaypoints) ? r.parsedFree.routeWaypoints : [],
             avoidTolls: true,
             desc: r.parsedFree
@@ -4213,6 +4352,29 @@
           const showTip = (item.key === 'free' || item.key === 'mixed') && hw.c.tollCost > 0;
           const card = document.createElement('div');
           card.className = 'strategy-card' + (isSel ? ' selected' : '');
+          const cps = Array.isArray(item.checkpoints) ? item.checkpoints : [];
+          const pointsBoxHtml = `
+            <div class="route-points-box">
+              <div class="route-points-head">
+                <span>Punti percorso per Waze (${cps.length} tappe)</span>
+                <div class="route-points-actions">
+                  ${cps.length ? `<button type="button" class="btn-mini-pill btn-copy-pts">Copia punti</button>` : ''}
+                  <button type="button" class="btn-mini-pill primary btn-save-route">Salva</button>
+                </div>
+              </div>
+              <div class="route-points-list">
+                ${cps.map((pt, idx) => `
+                  <a class="wp-chip-link" href="${buildWazeUrl(pt.label, pt, item.avoidTolls)}" target="_blank" rel="noopener noreferrer">
+                    <strong>${idx + 1}.</strong> ${esc(pt.label)}
+                  </a>
+                `).join('')}
+                <a class="wp-chip-link" href="${buildWazeUrl(r.dest.label, r.dest, item.avoidTolls)}" target="_blank" rel="noopener noreferrer">
+                  <strong>Arrivo:</strong> ${esc(r.dest.title || r.dest.name)}
+                </a>
+              </div>
+            </div>
+          `;
+
           card.innerHTML = `
             <div class="strat-head">
               <div>
@@ -4232,11 +4394,12 @@
               <div><span class="stat-k">Distanza &amp; Tempo</span><span class="stat-v">~${Math.round(item.c.km)} km · ~${fmtMin(item.c.min)}</span></div>
             </div>
             <p class="strat-note">${esc(item.desc)} (${item.c.liters.toFixed(1)} L · ${item.c.kmL.toFixed(1)} km/L${state.tireMode === 'custom' ? ` · ${item.c.tireBar.toFixed(1)} bar` : ''})</p>
+            ${pointsBoxHtml}
             <div class="nav-actions-row">
               <a class="btn-gmaps-full" href="${buildGoogleMapsUrl(r.origin, r.dest, item.navWaypoints, item.avoidTolls)}" target="_blank" rel="noopener noreferrer">
                 Apri in Google Maps
               </a>
-              <a class="btn-waze-mini" href="${buildWazeUrl(r.dest.label, item.waypointCoords || r.dest, item.avoidTolls)}" target="_blank" rel="noopener noreferrer" data-waze-tip="${showTip ? '1' : '0'}">
+              <a class="btn-waze-mini" href="${buildWazeUrl(r.dest.label, r.dest, item.avoidTolls)}" target="_blank" rel="noopener noreferrer" data-waze-tip="${showTip ? '1' : '0'}">
                 Waze
               </a>
             </div>
@@ -4247,10 +4410,31 @@
           }
 
           card.addEventListener('click', (e) => {
-            if (e.target.closest('a') || e.target.closest('.btn-copy-wp')) return;
+            if (e.target.closest('a') || e.target.closest('button')) return;
             state.selectedStrategyKey = item.key;
             renderResults();
           });
+
+          const copyPtsBtn = card.querySelector('.btn-copy-pts');
+          if (copyPtsBtn) {
+            copyPtsBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const lines = [
+                `${item.title} (${item.avoidTolls ? 'Senza pedaggi' : 'Con pedaggi'})`,
+                ...cps.map((p, idx) => `${idx + 1}. ${p.label} (${p.lat}, ${p.lon})`),
+                `Arrivo: ${r.dest.label} (${r.dest.lat.toFixed(5)}, ${r.dest.lon.toFixed(5)})`
+              ].join('\n');
+              copyText(lines, 'Punti percorso copiati per Waze');
+            });
+          }
+
+          const saveRouteBtn = card.querySelector('.btn-save-route');
+          if (saveRouteBtn) {
+            saveRouteBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              saveCurrentFavorite(item);
+            });
+          }
 
           const wazeLink = card.querySelector('.btn-waze-mini');
           if (wazeLink && wazeLink.dataset.wazeTip === '1') {
@@ -4459,17 +4643,26 @@
         copyText(text, 'Stima copiata per WhatsApp!');
       }
 
-      function saveCurrentFavorite() {
+      function saveCurrentFavorite(strat) {
         if (!state.lastResult) return;
         const { origin, dest } = state.lastResult;
-        if (state.favs.some((f) => f.o.label === origin.label && f.d.label === dest.label)) {
-          showToast('Tratta già nei Preferiti');
+        const stratTitle = strat ? strat.title : 'Percorso';
+        const checkpoints = strat && Array.isArray(strat.checkpoints) ? strat.checkpoints : [];
+        const avoidTolls = strat ? !!strat.avoidTolls : false;
+        const existingIdx = state.favs.findIndex((f) => (
+          f.o.label === origin.label && f.d.label === dest.label && (f.stratTitle || '') === stratTitle
+        ));
+        const entry = { o: origin, d: dest, stratTitle, checkpoints, avoidTolls, ts: Date.now() };
+        if (existingIdx >= 0) {
+          state.favs[existingIdx] = entry;
+          safeSet(STORAGE_KEYS.favs, state.favs);
+          showToast('Percorso e punti aggiornati nei Preferiti!');
           return;
         }
-        state.favs.unshift({ o: origin, d: dest, ts: Date.now() });
+        state.favs.unshift(entry);
         safeSet(STORAGE_KEYS.favs, state.favs);
         $('favDot').classList.add('show');
-        showToast('Salvata nei Preferiti!');
+        showToast(`Salvato (${stratTitle}) con ${checkpoints.length} punti!`);
       }
 
       /* =====================================================================
@@ -4541,11 +4734,24 @@
           arr.forEach((item, idx) => {
             const row = document.createElement('div');
             row.className = 'saved-item';
+            const pts = Array.isArray(item.checkpoints) ? item.checkpoints : [];
+            const metaText = isFav && item.stratTitle
+              ? `${esc(item.stratTitle)} · ${pts.length} punti · ${item.avoidTolls ? 'Senza pedaggi' : 'Con pedaggi'}`
+              : 'Tocca per caricare e calcolare';
+            const ptsHtml = isFav && pts.length
+              ? `<div class="route-points-list" style="margin-top:6px;">
+                  ${pts.map((pt, i) => `<a class="wp-chip-link" href="${buildWazeUrl(pt.label, pt, item.avoidTolls)}" target="_blank" rel="noopener noreferrer"><strong>${i + 1}.</strong> ${esc(pt.label)}</a>`).join('')}
+                  <a class="wp-chip-link" href="${buildWazeUrl(item.d.label, item.d, item.avoidTolls)}" target="_blank" rel="noopener noreferrer"><strong>Arrivo Waze</strong></a>
+                </div>`
+              : '';
             row.innerHTML = `
-              <button type="button" class="saved-main">
-                <div class="saved-route">${esc(item.o.label)} → ${esc(item.d.label)}</div>
-                <div class="saved-meta">Tocca per caricare e calcolare</div>
-              </button>
+              <div style="flex:1; min-width:0;">
+                <button type="button" class="saved-main">
+                  <div class="saved-route">${esc(item.o.label)} → ${esc(item.d.label)}</div>
+                  <div class="saved-meta">${metaText}</div>
+                </button>
+                ${ptsHtml}
+              </div>
               ${isFav ? `<button type="button" class="btn-del" aria-label="Elimina">×</button>` : ''}
             `;
             row.querySelector('.saved-main').addEventListener('click', () => {
