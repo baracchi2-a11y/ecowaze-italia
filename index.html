@@ -1764,6 +1764,63 @@
       background: #64748b;
     }
 
+    .hw-ref-tag.barrier {
+      background: #d97706;
+    }
+
+    .toll-override-bar {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-2);
+    }
+
+    .toll-override-form {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .toll-override-input {
+      width: 78px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 800;
+      text-align: right;
+    }
+
+    .btn-mini-pill {
+      padding: 5px 9px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-mini-pill.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-mini-pill.danger {
+      color: var(--danger);
+    }
+
     .cmp-table-wrap {
       margin-top: 10px;
       overflow-x: auto;
@@ -2253,26 +2310,32 @@
       </div>
 
       <div class="info-section">
-        <h4>3. Pedaggi autostradali 2026 per singola tratta e uscita</h4>
-        <p>Ogni autostrada rilevata da OSRM (<code>A1</code>…<code>A58</code>) viene moltiplicata per i <strong>km effettivamente percorsi su quella specifica autostrada</strong> e per la relativa tariffa della concessionaria (IVA 22% inclusa), poi arrotondata ai <strong>10 centesimi</strong> (D.I. n. 10440/28/133).</p>
+        <h4>3. Pedaggi autostradali 2026: barriere fisse + tratte chiuse</h4>
+        <p>Analizziamo l'intera geometria OSRM (<code>overview=full</code>) per rilevare sia le <strong>barriere fisse ufficiali</strong> dei sistemi aperti/semichiusi sia i <strong>km effettivi</strong> sulle tratte chiuse (arrotondamento ai <strong>10 centesimi</strong>, D.I. n. 10440/28/133).</p>
         <table class="info-table tabular">
           <thead>
-            <tr><th>Rete / Concessionaria</th><th>Classe A</th><th>Classe B</th></tr>
+            <tr><th>Barriera / Concessionaria 2026</th><th>Classe A</th><th>Classe B</th></tr>
           </thead>
           <tbody>
+            <tr><td>A55 / A5 Settimo T.se, Falchera, Bruere, Beinasco, Vadò (ITP)</td><td>1,70 € fissa</td><td>1,70 € fissa</td></tr>
+            <tr><td>A32 Barriera di Avigliana (SITAF)</td><td>5,50 € fissa</td><td>6,50 € fissa</td></tr>
+            <tr><td>A32 Barriera di Salbertrand (SITAF)</td><td>7,50 € fissa</td><td>8,80 € fissa</td></tr>
+            <tr><td>A50 Barriera di Terrazzano (Serravalle)</td><td>3,50 € fissa</td><td>3,60 € fissa</td></tr>
+            <tr><td>A51 Barriera di Vimercate (Serravalle)</td><td>2,10 € fissa</td><td>2,10 € fissa</td></tr>
+            <tr><td>A52 Barriera di Sesto S.G. (Serravalle)</td><td>2,70 € fissa</td><td>2,70 € fissa</td></tr>
+            <tr><td>A56 Tangenziale di Napoli (ASPI)</td><td>1,05 € fissa</td><td>1,05 € fissa</td></tr>
+            <tr><td>A5 ITP (TO–Quincinetto, IVA incl.)</td><td>0,08375 €/km</td><td>~0,0857 €/km</td></tr>
+            <tr><td>A5 SAV (Quincinetto–Aosta, IVA incl.)</td><td>0,216 €/km</td><td>0,221 €/km</td></tr>
+            <tr><td>A5 RAV (Aosta–Courmayeur)</td><td>~0,240 €/km</td><td>~0,246 €/km</td></tr>
             <tr><td>ASPI Pianura (A1, A14…)</td><td>0,07869 €/km</td><td>0,08054 €/km</td></tr>
             <tr><td>ASPI Montagna (A1 app., A26…)</td><td>0,09315 €/km</td><td>0,09536 €/km</td></tr>
-            <tr><td>A5 ITP (TO–Quincinetto)</td><td>~0,084 €/km</td><td>~0,086 €/km</td></tr>
-            <tr><td>A5 SAV (Quincinetto–Aosta)</td><td>~0,216 €/km</td><td>~0,221 €/km</td></tr>
-            <tr><td>A5 RAV (Aosta–Courmayeur)</td><td>~0,240 €/km</td><td>~0,246 €/km</td></tr>
             <tr><td>A4 SATAP (TO–MI)</td><td>~0,138 €/km</td><td>~0,141 €/km</td></tr>
-            <tr><td>A32 SITAF (TO–Bardonecchia)</td><td>~0,155 €/km</td><td>~0,159 €/km</td></tr>
             <tr><td>A2, A19, A90 GRA, RA*</td><td>Gratuita</td><td>Gratuita</td></tr>
           </tbody>
         </table>
-        <p style="margin-top:6px;">Quando cambi <strong>Uscita autostradale</strong>, il sistema taglia il tratto a pagamento fino a quell'uscita reale, ricalcola il pedaggio esatto sui km residui e somma la statale necessaria per arrivare a destinazione.</p>
+        <p style="margin-top:6px;">Nel dettaglio pedaggio puoi anche salvare il <strong>pedaggio reale da ricevuta</strong> (Telepass / UnipolMove / casello): l'importo esatto viene memorizzato solo sul tuo dispositivo per quella tratta.</p>
         <div class="info-note">
-          ⚠️ Trasparenza: i gestori autostradali italiani non espongono API pubbliche gratuite casello-per-casello. I nostri calcoli si basano sulle tariffe ufficiali 2026 per km/concessionaria e possono differire di qualche decimo di euro rispetto al biglietto esatto al casello (es. bretelle di adduzione, barriere fisse o trafori internazionali come Monte Bianco/Fréjus).
+          ⚠️ Trasparenza: i gestori autostradali italiani (ASPI, ITP, SATAP, SAV, SITAF, ecc.) non espongono API pubbliche gratuite casello-per-casello interrogabili da un'app statica senza server backend. Combiniamo barriere ufficiali 2026 + tariffe chilometriche dei concessionari; per eventuali sconti o caselli particolari puoi inserire il pedaggio reale esatto dalla schermata risultati.
         </div>
       </div>
 
@@ -2317,7 +2380,8 @@
         theme: 'ecowaze_v2_theme',
         fuel: 'ecowaze_v2_fuel',
         tollClass: 'ecowaze_v3_toll_class',
-        stats: 'ecowaze_v3_stats'
+        stats: 'ecowaze_v3_stats',
+        tollOverrides: 'ecowaze_v4_toll_overrides'
       };
 
       const DEFAULT_VEHICLES = [
@@ -2499,7 +2563,7 @@
         A2:  { name: 'A2 del Mediterraneo (ANAS)', rate: 0, free: true },
         A3:  { name: 'A3 Napoli–Salerno (SAM)', rate: 0.085, note: 'Sistema aperto / barriere' },
         A4:  { name: 'A4 Torino–Trieste', rate: 0.082, note: 'SATAP TO–MI (~0,138 €/km), Serenissima (~0,082 €/km)' },
-        A5:  { name: 'A5 Torino–Aosta–Monte Bianco', rate: 0.149, note: 'ITP (~0,084) · SAV (~0,216) · RAV (~0,240)' },
+        A5:  { name: 'A5 Torino–Aosta–Monte Bianco', rate: 0.149, note: 'ITP (0,083753) · SAV (0,216) · RAV (~0,240) IVA incl.' },
         A6:  { name: 'A6 Torino–Savona (AdF)', rate: 0.118 },
         A7:  { name: 'A7 Milano–Genova', rate: 0.090 },
         A8:  { name: 'A8 Milano–Varese (Laghi)', rate: 0.095, note: 'Sistema aperto' },
@@ -2525,18 +2589,18 @@
         A29: { name: 'A29 Palermo–Mazara del Vallo', rate: 0, free: true },
         A30: { name: 'A30 Caserta–Salerno', rate: 0.080 },
         A31: { name: 'A31 Valdastico', rate: 0.085 },
-        A32: { name: 'A32 Torino–Bardonecchia (SITAF)', rate: 0.155, note: 'Barriere Avigliana / Salbertrand (Fréjus escl.)' },
+        A32: { name: 'A32 Torino–Bardonecchia (SITAF)', rate: 0.155, note: 'Barriere 2026: Avigliana 5,50 € + Salbertrand 7,50 € (Fréjus escl.)' },
         A33: { name: 'A33 Asti–Cuneo', rate: 0.108 },
         A34: { name: 'A34 Villesse–Gorizia', rate: 0.072 },
         A35: { name: 'A35 BreBeMi (BS–MI)', rate: 0.130 },
         A36: { name: 'A36 Pedemontana Lombarda', rate: 0.140 },
-        A50: { name: 'A50 Tangenziale Ovest Milano', rate: 0.055, note: 'Barriera fissa ~2,30 €' },
-        A51: { name: 'A51 Tangenziale Est Milano', rate: 0.050, note: 'Barriera fissa ~2,30 €' },
-        A52: { name: 'A52 Tangenziale Nord Milano', rate: 0.055, note: 'Barriera fissa' },
+        A50: { name: 'A50 Tangenziale Ovest Milano', rate: 0, openFallbackFeeA: 3.50, openFallbackFeeB: 3.60, note: 'Barriera Terrazzano 2026: 3,50 € Cl. A / 3,60 € Cl. B' },
+        A51: { name: 'A51 Tangenziale Est Milano', rate: 0, openFallbackFeeA: 2.10, openFallbackFeeB: 2.10, note: 'Barriera Vimercate 2026: 2,10 € Cl. A/B' },
+        A52: { name: 'A52 Tangenziale Nord Milano', rate: 0, openFallbackFeeA: 2.70, openFallbackFeeB: 2.70, note: 'Barriera Sesto S.G. 2026: 2,70 € Cl. A/B' },
         A53: { name: 'A53 Bereguardo–Pavia', rate: 0, free: true },
         A54: { name: 'A54 Tangenziale Pavia', rate: 0, free: true },
-        A55: { name: 'A55 Tangenziale Torino', rate: 0.058, note: 'Barriere fisse (~2,10 €) solo in attraversamento' },
-        A56: { name: 'A56 Tangenziale Napoli', rate: 0.055, note: 'Barriera fissa (~1,05 €)' },
+        A55: { name: 'A55 Tangenziale Torino (ITP)', rate: 0, openFallbackFeeA: 1.70, openFallbackFeeB: 1.70, note: 'Barriere fisse ITP 2026: 1,70 € Cl. A/B' },
+        A56: { name: 'A56 Tangenziale Napoli (ASPI)', rate: 0, openFallbackFeeA: 1.05, openFallbackFeeB: 1.05, note: 'Barriera fissa 2026: 1,05 € Cl. A/B' },
         A57: { name: 'A57 Tangenziale Mestre (CAV)', rate: 0.082 },
         A58: { name: 'A58 TEEM Esterna Milano', rate: 0.125 },
         A60: { name: 'A60 Tangenziale Varese', rate: 0.115 },
@@ -2545,6 +2609,100 @@
         A93: { name: 'A93 A3–A19', rate: 0, free: true }
       };
 
+      // Barriere fisiche ufficiali 2026 (sistema aperto / semichiuso, IVA 22% inclusa)
+      const TOLL_BARRIERS = [
+        // A55 Tangenziale di Torino & A5 Barriera di Settimo Torinese (ITP Tronco 1, confermate 2025-2026)
+        { id: 'to-settimo', ref: 'A55', group: 'a55-nord', name: 'Barriera di Settimo Torinese / Torino Nord', operator: 'ITP 2026', lat: 45.1454, lon: 7.7359, radiusKm: 0.48, feeA: 1.70, feeB: 1.70, replacesRefs: ['A55'], clampA5South: true },
+        { id: 'to-falchera', ref: 'A55', group: 'a55-nord', name: 'Barriera di Falchera', operator: 'ITP 2026', lat: 45.1332, lon: 7.7083, radiusKm: 0.25, feeA: 1.70, feeB: 1.70, replacesRefs: ['A55'] },
+        { id: 'to-bruere', ref: 'A55', name: 'Barriera di Bruere', operator: 'ITP 2026', lat: 45.0805, lon: 7.5450, radiusKm: 0.48, feeA: 1.70, feeB: 1.70, replacesRefs: ['A55'] },
+        { id: 'to-beinasco', ref: 'A55', name: 'Barriera di Beinasco', operator: 'ITP 2026', lat: 45.0355, lon: 7.5505, radiusKm: 0.48, feeA: 1.70, feeB: 1.70, replacesRefs: ['A55'] },
+        { id: 'to-vado', ref: 'A55', group: 'a55-vado', name: 'Barriera di Vadò', operator: 'ITP 2026', lat: 45.0028, lon: 7.7205, radiusKm: 0.48, feeA: 1.70, feeB: 1.70, replacesRefs: ['A55'] },
+        { id: 'to-trofarello', ref: 'A55', group: 'a55-vado', name: 'Barriera di Trofarello', operator: 'ITP 2026', lat: 45.0002, lon: 7.7120, radiusKm: 0.48, feeA: 1.70, feeB: 1.70, replacesRefs: ['A55'] },
+        // A32 Torino–Bardonecchia (SITAF, ufficiali 01/01/2026)
+        { id: 'a32-avigliana', ref: 'A32', name: 'Barriera di Avigliana', operator: 'SITAF 2026', lat: 45.0840, lon: 7.3990, radiusKm: 0.55, feeA: 5.50, feeB: 6.50, replacesRefs: ['A32'] },
+        { id: 'a32-salbertrand', ref: 'A32', name: 'Barriera di Salbertrand', operator: 'SITAF 2026', lat: 45.0720, lon: 6.8850, radiusKm: 0.55, feeA: 7.50, feeB: 8.80, replacesRefs: ['A32'] },
+        // Tangenziali Milano (Milano Serravalle, ufficiali 01/01/2026)
+        { id: 'mi-terrazzano', ref: 'A50', name: 'Barriera di Terrazzano', operator: 'Serravalle 2026', lat: 45.5300, lon: 9.0400, radiusKm: 0.55, feeA: 3.50, feeB: 3.60, replacesRefs: ['A50'] },
+        { id: 'mi-vimercate', ref: 'A51', name: 'Barriera di Vimercate', operator: 'Serravalle 2026', lat: 45.6035, lon: 9.3710, radiusKm: 0.55, feeA: 2.10, feeB: 2.10, replacesRefs: ['A51'] },
+        { id: 'mi-sesto', ref: 'A52', name: 'Barriera di Sesto San Giovanni', operator: 'Serravalle 2026', lat: 45.5450, lon: 9.2280, radiusKm: 0.55, feeA: 2.70, feeB: 2.70, replacesRefs: ['A52'] }
+      ];
+
+      // Distanza minima (km) tra un punto {lat, lon} e una polilinea GeoJSON [[lon, lat], ...]
+      function minDistPointToPolylineKm(pt, coords) {
+        if (!coords || !coords.length) return { distKm: Infinity, segIdx: -1 };
+        const cosLat = Math.cos(pt.lat * Math.PI / 180);
+        const kx = 111.32 * cosLat;
+        const ky = 110.574;
+        let bestSq = Infinity;
+        let bestIdx = 0;
+        if (coords.length === 1) {
+          const dx = (coords[0][0] - pt.lon) * kx;
+          const dy = (coords[0][1] - pt.lat) * ky;
+          return { distKm: Math.sqrt(dx * dx + dy * dy), segIdx: 0 };
+        }
+        for (let i = 0; i < coords.length - 1; i++) {
+          const ax = (coords[i][0] - pt.lon) * kx;
+          const ay = (coords[i][1] - pt.lat) * ky;
+          const bx = (coords[i + 1][0] - pt.lon) * kx;
+          const by = (coords[i + 1][1] - pt.lat) * ky;
+          const abx = bx - ax;
+          const aby = by - ay;
+          const abLenSq = abx * abx + aby * aby;
+          const t = abLenSq > 0 ? Math.max(0, Math.min(1, -(ax * abx + ay * aby) / abLenSq)) : 0;
+          const px = ax + t * abx;
+          const py = ay + t * aby;
+          const dSq = px * px + py * py;
+          if (dSq < bestSq) {
+            bestSq = dSq;
+            bestIdx = i;
+          }
+        }
+        return { distKm: Math.sqrt(bestSq), segIdx: bestIdx };
+      }
+
+      // Rileva le barriere fisiche effettivamente attraversate lungo la geometria reale OSRM
+      function detectCrossedBarriers(coords, hwSteps, refSet) {
+        const crossed = [];
+        const usedGroups = new Set();
+        if (coords && coords.length >= 2) {
+          for (const b of TOLL_BARRIERS) {
+            if (b.group && usedGroups.has(b.group)) continue;
+            const { distKm, segIdx } = minDistPointToPolylineKm(b, coords);
+            if (distKm <= b.radiusKm) {
+              // Stima cumHwKm vicino alla barriera per lo scenario di uscita anticipata
+              let nearestCumKm = 0;
+              let bestStepDist = Infinity;
+              for (const st of hwSteps) {
+                const d = haversineKm(b, st);
+                if (d < bestStepDist) {
+                  bestStepDist = d;
+                  nearestCumKm = st.cumHwKm;
+                }
+              }
+              crossed.push({ ...b, distKm, segIdx, cumHwKm: nearestCumKm });
+              if (b.group) usedGroups.add(b.group);
+            }
+          }
+        }
+        // Sistema aperto A56 Tangenziale di Napoli: barriera fissa unica su qualsiasi ingresso rilevato
+        if (refSet && refSet.has('A56') && !crossed.some((x) => x.ref === 'A56')) {
+          const firstA56 = hwSteps.find((s) => s.ref === 'A56');
+          crossed.push({
+            id: 'na-a56',
+            ref: 'A56',
+            name: 'Tangenziale di Napoli (sistema aperto)',
+            operator: 'ASPI 2026',
+            feeA: 1.05,
+            feeB: 1.05,
+            replacesRefs: ['A56'],
+            segIdx: 999999,
+            cumHwKm: firstA56 ? firstA56.cumHwKm : 0
+          });
+        }
+        crossed.sort((a, b) => a.segIdx - b.segIdx);
+        return crossed;
+      }
+
       // Tariffa dinamica per singolo step (es. A5 ITP vs SAV vs RAV, A4 SATAP vs Serenissima, A1 appennino)
       function getStepRate(ref, lat, lon) {
         if (!ref) return { rate: 0.07869, segName: 'Rete autostradale' };
@@ -2552,7 +2710,7 @@
         if (ref === 'A5') {
           if (lat >= 45.72 && lon <= 7.28) return { rate: 0.240, segName: 'A5 RAV (Aosta–Courmayeur)' };
           if (lat >= 45.55) return { rate: 0.216, segName: 'A5 SAV (Quincinetto–Aosta)' };
-          return { rate: 0.084, segName: 'A5 ITP (Torino–Quincinetto)' };
+          return { rate: 0.083753, segName: 'A5 ITP (Torino–Quincinetto)' };
         }
         if (ref === 'A4') {
           if (lon <= 9.08) return { rate: 0.138, segName: 'A4 SATAP (Torino–Milano)' };
@@ -2670,6 +2828,7 @@
         lastAnimatedCalcId: 0,
         calcCounter: 0,
         stats: { trips: 0, km: 0, liters: 0, co2: 0, spent: 0, saved: 0 },
+        tollOverrides: {},
         modalUnit: 'l100',
         modalColors: { c: '#0077B6', c2: '#06B6D4' }
       };
@@ -3236,7 +3395,21 @@
         };
       }
 
-      // Analizza ogni singolo step OSRM: km reali per tipo strada, autostrada e rampe ingresso/uscita
+      function getRouteOverrideKey(origin, dest, tollClass) {
+        if (!origin || !dest) return '';
+        const o = String(origin.label || origin.name || '').trim().toLowerCase();
+        const d = String(dest.label || dest.name || '').trim().toLowerCase();
+        return `${o}|${d}|${tollClass || 'A'}`;
+      }
+
+      function getActiveTollOverride(r) {
+        if (!r || !r.origin || !r.dest) return null;
+        const k = getRouteOverrideKey(r.origin, r.dest, state.tollClass);
+        const val = state.tollOverrides ? state.tollOverrides[k] : undefined;
+        return (typeof val === 'number' && Number.isFinite(val) && val >= 0) ? val : null;
+      }
+
+      // Analizza ogni singolo step OSRM: km reali per tipo strada, autostrada, barriere fisse e rampe
       function parseOsrmRoute(rt) {
         let kmU = 0, kmE = 0, kmA = 0;
         const hwSteps = []; // { ref, segName, rate, free, km, lat, lon }
@@ -3244,6 +3417,7 @@
         const ramps = []; // { type, name, exits, lat, lon, cumHwKm }
         let cumHwKm = 0;
         const refSet = new Set();
+        const geometryCoords = (rt.geometry && Array.isArray(rt.geometry.coordinates)) ? rt.geometry.coordinates : [];
 
         (rt.legs || []).forEach((leg) => {
           (leg.steps || []).forEach((s) => {
@@ -3321,6 +3495,34 @@
           });
         });
 
+        const crossedBarriers = detectCrossedBarriers(geometryCoords, hwSteps, refSet);
+        const hasSettimoBarrier = crossedBarriers.some((b) => b.clampA5South);
+        if (hasSettimoBarrier) {
+          // Evita doppio conteggio dei km A5/raccordo a sud della Barriera di Settimo Torinese
+          const a5Key = 'A5 ITP (Torino–Quincinetto)';
+          const a5Seg = byRefMap.get(a5Key);
+          if (a5Seg) {
+            let trimmedKm = 0;
+            let trimmedToll = 0;
+            for (const st of hwSteps) {
+              if (st.segName === a5Key) {
+                if (st.lat >= 45.1445) {
+                  trimmedKm += st.km;
+                  trimmedToll += st.km * st.rate;
+                } else {
+                  st.coveredByBarrier = true;
+                }
+              }
+            }
+            if (trimmedKm > 0.05) {
+              a5Seg.km = trimmedKm;
+              a5Seg.rawToll = trimmedToll;
+            } else {
+              byRefMap.delete(a5Key);
+            }
+          }
+        }
+
         const totalKm = Math.max(0.5, kmU + kmE + kmA);
         return {
           km: Math.max(2, (rt.distance || 0) / 1000),
@@ -3332,30 +3534,59 @@
           refs: Array.from(refSet),
           hwSteps,
           segments: Array.from(byRefMap.values()),
+          crossedBarriers,
           ramps
         };
       }
 
-      function computeTollFromSegments(segments, tollClass, corridorFallback) {
+      function computeTollFromSegments(segments, tollClass, corridorFallback, crossedBarriers) {
         const mult = tollClass === 'B' ? CLASS_B_MULT : 1;
-        if (!segments || !segments.length) {
+        const barriers = Array.isArray(crossedBarriers) ? crossedBarriers : [];
+        if ((!segments || !segments.length) && !barriers.length) {
           return { toll: 0, breakdown: [] };
         }
+        const replacedRefs = new Set();
+        barriers.forEach((b) => {
+          (b.replacesRefs || []).forEach((rr) => replacedRefs.add(rr));
+        });
+
         let sum = 0;
-        const breakdown = segments.map((seg) => {
-          let segToll = seg.free ? 0 : seg.rawToll * mult;
-          // Per tangenziali a barriera con tratte molto brevi non sovrastimare oltre ragionevolezza
+        const breakdown = [];
+
+        // 1) Barriere fisiche ufficiali 2026 (sistema aperto / semichiuso)
+        barriers.forEach((b) => {
+          const fee = tollClass === 'B' ? (b.feeB ?? b.feeA) : b.feeA;
+          sum += fee;
+          breakdown.push({
+            ref: b.ref,
+            segName: b.name,
+            operator: b.operator || '',
+            isBarrier: true,
+            km: 0,
+            rate: 0,
+            free: false,
+            toll: fee
+          });
+        });
+
+        // 2) Tratte chiuse a calcolo chilometrico (escluse quelle sostituite da barriera fissa)
+        (segments || []).forEach((seg) => {
+          if (replacedRefs.has(seg.ref)) return;
+          if (!seg.free && seg.rate === 0) return;
+          const segToll = seg.free ? 0 : seg.rawToll * mult;
           sum += segToll;
-          return {
+          breakdown.push({
             ref: seg.ref,
             segName: seg.segName,
             km: seg.km,
             rate: seg.rate * mult,
             free: !!seg.free,
             toll: segToll
-          };
+          });
         });
-        let total = round10c(sum);
+
+        const hasKmSeg = breakdown.some((b) => !b.isBarrier && !b.free && b.toll > 0);
+        let total = hasKmSeg ? round10c(sum) : +sum.toFixed(2);
         if (corridorFallback && corridorFallback.tollFixed === 0) {
           total = 0;
         }
@@ -3439,6 +3670,7 @@
         const map = new Map();
         for (const st of parsed.hwSteps) {
           if (st.cumHwKm > cutKm && st.cumHwKm - st.km >= cutKm) break;
+          if (st.coveredByBarrier) continue;
           const ratio = st.cumHwKm <= cutKm ? 1 : Math.max(0, (cutKm - (st.cumHwKm - st.km)) / st.km);
           const partKm = st.km * ratio;
           if (partKm <= 0.01) continue;
@@ -3448,7 +3680,8 @@
           map.set(st.segName, prev);
         }
         const exitSegs = Array.from(map.values());
-        const { toll, breakdown } = computeTollFromSegments(exitSegs, tollClass, r.corridor);
+        const exitBarriers = (parsed.crossedBarriers || []).filter((b) => b.cumHwKm <= cutKm + 0.8);
+        const { toll, breakdown } = computeTollFromSegments(exitSegs, tollClass, r.corridor, exitBarriers);
 
         const remainingHwKm = Math.max(0, totalHw - cutKm);
         const extraRatio = r.corridor.alpine ? 1.12 : 1.08;
@@ -3513,8 +3746,8 @@
           let parsedFree = null;
           let sourceText = 'Stima corridoio offline';
 
-          // Chiamata parallela OSRM: percorso principale + reale senza autostrada (exclude=motorway)
-          const hwUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${dest.lon},${dest.lat}?overview=false&alternatives=true&steps=true`;
+          // Chiamata parallela OSRM: percorso principale (con geometria completa per rilevare barriere fisse) + senza autostrada
+          const hwUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${dest.lon},${dest.lat}?overview=full&geometries=geojson&alternatives=true&steps=true`;
           const freeUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${dest.lon},${dest.lat}?overview=false&exclude=motorway&steps=true`;
 
           const fetchJson = async (url, timeoutMs) => {
@@ -3538,11 +3771,11 @@
 
           if (hwData && hwData.routes && hwData.routes.length) {
             parsedHw = parseOsrmRoute(hwData.routes[0]);
-            sourceText = 'OSRM real-step + Tariffe 2026';
+            sourceText = 'OSRM + Barriere/Tariffe 2026';
           }
           if (freeData && freeData.routes && freeData.routes.length) {
             parsedFree = parseOsrmRoute(freeData.routes[0]);
-            sourceText = 'OSRM (autostrada + exclude=motorway)';
+            sourceText = 'OSRM + Barriere/Tariffe 2026';
           }
 
           const refs = parsedHw ? parsedHw.refs : [];
@@ -3569,12 +3802,12 @@
               km: baseKm, min: baseMin,
               kmU: baseKm * estUrb, kmE: baseKm * estExt, kmA: baseKm * estAut,
               urbPct: estUrb * 100, extPct: estExt * 100, autPct: estAut * 100,
-              refs, hwSteps: [], segments: fakeSegs, ramps: []
+              refs, hwSteps: [], segments: fakeSegs, crossedBarriers: [], ramps: []
             };
           }
 
-          // Calcolo pedaggio reale dai segmenti autostradali effettivi
-          const tollRes = computeTollFromSegments(parsedHw.segments, state.tollClass, corr);
+          // Calcolo pedaggio reale dai segmenti autostradali e dalle barriere fisse 2026
+          const tollRes = computeTollFromSegments(parsedHw.segments, state.tollClass, corr, parsedHw.crossedBarriers);
           let hwToll = tollRes.toll;
           let hwBreakdown = tollRes.breakdown;
 
@@ -3700,14 +3933,28 @@
         if (!r) return;
         const v = getActiveVehicle();
 
-        // Ricalcola pedaggio HW dinamicamente se cambia Classe A/B
-        const tollRes = computeTollFromSegments(r.parsedHw.segments, state.tollClass, r.corridor);
-        const hwToll = r.corridor.tollFixed === 0 ? 0 : tollRes.toll;
-        const hwBreakdown = r.corridor.tollFixed === 0
-          ? tollRes.breakdown.map((b) => ({ ...b, free: true, toll: 0 }))
-          : tollRes.breakdown;
+        // Ricalcola pedaggio HW dinamicamente se cambia Classe A/B o se esiste un pedaggio reale salvato dall'utente
+        const tollRes = computeTollFromSegments(r.parsedHw.segments, state.tollClass, r.corridor, r.parsedHw.crossedBarriers);
+        const calcToll = r.corridor.tollFixed === 0 ? 0 : tollRes.toll;
+        const overrideToll = getActiveTollOverride(r);
+        const hwToll = overrideToll !== null ? overrideToll : calcToll;
+        const hwBreakdown = overrideToll !== null
+          ? [{
+              ref: 'REALE',
+              segName: `Pedaggio reale salvato dall'utente (calcolo std.: ${fmtEur(calcToll)})`,
+              operator: 'Ricevuta salvata',
+              isBarrier: true,
+              km: r.parsedHw.kmA,
+              rate: 0,
+              free: overrideToll === 0,
+              toll: overrideToll
+            }]
+          : (r.corridor.tollFixed === 0
+              ? tollRes.breakdown.map((b) => ({ ...b, free: true, toll: 0 }))
+              : tollRes.breakdown);
         r.hwTollRaw = hwToll;
         r.hwBreakdown = hwBreakdown;
+        const activeSourceText = overrideToll !== null ? 'OSRM + Pedaggio reale salvato' : r.sourceText;
 
         // Uscita selezionata per strategia Misto Bilanciato
         const chosenExit = (r.exitOptions || []).find((e) => e.key === state.selectedExitKey) || (r.exitOptions || [])[0] || null;
@@ -3961,16 +4208,27 @@
           ? hwBreakdown.map((b) => `
               <div class="hw-row tabular">
                 <div>
-                  <span class="hw-ref-tag ${b.free ? 'free' : ''}">${esc(b.ref)}</span>
+                  <span class="hw-ref-tag ${b.free ? 'free' : (b.isBarrier ? 'barrier' : '')}">${esc(b.isBarrier ? (b.ref === 'REALE' ? 'REALE' : 'BARRIERA') : b.ref)}</span>
                   <span>${esc(b.segName)}</span>
                 </div>
-                <div style="text-align:right; font-weight:800;">
+                <div style="text-align:right; font-weight:800; white-space:nowrap;">
                   ${b.free ? 'GRATUITA' : `${fmtEur(b.toll * mult)}`}
-                  <div style="font-size:9.5px; color:var(--text-3); font-weight:600;">${(b.km * mult).toFixed(1)} km · ${b.free ? '0,00' : b.rate.toFixed(4)} €/km</div>
+                  <div style="font-size:9.5px; color:var(--text-3); font-weight:600;">${b.isBarrier ? esc(b.operator || 'Tariffa fissa 2026') : `${(b.km * mult).toFixed(1)} km · ${b.free ? '0,00' : b.rate.toFixed(4)} €/km`}</div>
                 </div>
               </div>
             `).join('')
           : `<div style="font-size:11.5px; color:var(--text-2);">Nessun tratto autostradale a pagamento rilevato su questo percorso.</div>`;
+
+        const overrideHtml = `
+          <div class="toll-override-bar">
+            <span>${overrideToll !== null ? `Override attivo: <strong>${fmtEur(overrideToll)}</strong>` : 'Hai la ricevuta reale (Telepass / UnipolMove)?'}</span>
+            <div class="toll-override-form">
+              <input type="text" inputmode="decimal" id="tollOverrideInput" class="toll-override-input tabular" placeholder="${calcToll.toFixed(2).replace('.', ',')}" value="${overrideToll !== null ? overrideToll.toFixed(2).replace('.', ',') : ''}" aria-label="Pedaggio reale andata in euro">
+              <button type="button" class="btn-mini-pill primary" id="btnSaveTollOverride">Salva €</button>
+              ${overrideToll !== null ? `<button type="button" class="btn-mini-pill danger" id="btnResetTollOverride">Auto</button>` : ''}
+            </div>
+          </div>
+        `;
 
         const cmpRows = computed.map((item) => {
           const dEur = item.c.total - hw.c.total;
@@ -3989,7 +4247,7 @@
 
         $('transparencyBody').innerHTML = `
           <div style="font-size:11.5px; color:var(--text-2); margin-bottom:4px;">
-            <strong>Strategia attiva:</strong> ${esc(activeStrat.title)} · <strong>Fonte:</strong> ${esc(r.sourceText)} · <strong>Classe ${state.tollClass}</strong>
+            <strong>Strategia attiva:</strong> ${esc(activeStrat.title)} · <strong>Fonte:</strong> ${esc(activeSourceText)} · <strong>Classe ${state.tollClass}</strong>
           </div>
 
           <div class="nerd-grid tabular">
@@ -4032,6 +4290,7 @@
           <div class="hw-breakdown">
             <div style="font-size:11px; font-weight:800; margin-bottom:2px;">Dettaglio pedaggio per autostrada (Classe ${state.tollClass}, 2026)</div>
             ${hwBreakdownHtml}
+            ${overrideHtml}
           </div>
 
           <div class="cmp-table-wrap">
@@ -4074,6 +4333,32 @@
             safeSet(STORAGE_KEYS.stats, state.stats);
             renderResults();
             showToast('Statistiche locali azzerate');
+          });
+        }
+        const saveOvBtn = $('btnSaveTollOverride');
+        if (saveOvBtn) {
+          saveOvBtn.addEventListener('click', () => {
+            const raw = String($('tollOverrideInput').value || '').replace(',', '.').trim();
+            const val = parseFloat(raw);
+            if (!Number.isFinite(val) || val < 0 || val > 200) {
+              showToast('Inserisci un importo valido (es. 2.03)');
+              return;
+            }
+            const k = getRouteOverrideKey(r.origin, r.dest, state.tollClass);
+            state.tollOverrides[k] = +val.toFixed(2);
+            safeSet(STORAGE_KEYS.tollOverrides, state.tollOverrides);
+            renderResults();
+            showToast(`Pedaggio reale salvato: ${fmtEur(val)}`);
+          });
+        }
+        const resetOvBtn = $('btnResetTollOverride');
+        if (resetOvBtn) {
+          resetOvBtn.addEventListener('click', () => {
+            const k = getRouteOverrideKey(r.origin, r.dest, state.tollClass);
+            delete state.tollOverrides[k];
+            safeSet(STORAGE_KEYS.tollOverrides, state.tollOverrides);
+            renderResults();
+            showToast('Ripristinato calcolo automatico 2026');
           });
         }
         const infoBtn = $('btnOpenInfoFromNerd');
@@ -4232,6 +4517,8 @@
         state.recents = safeGet(STORAGE_KEYS.recents, []);
         state.fuelPrice = Number(safeGet(STORAGE_KEYS.fuel, 1.800)) || 1.800;
         state.tollClass = safeGet(STORAGE_KEYS.tollClass, 'A') === 'B' ? 'B' : 'A';
+        const savedOv = safeGet(STORAGE_KEYS.tollOverrides, {});
+        state.tollOverrides = (savedOv && typeof savedOv === 'object') ? savedOv : {};
         const savedStats = safeGet(STORAGE_KEYS.stats, null);
         if (savedStats && typeof savedStats === 'object') {
           state.stats = {
