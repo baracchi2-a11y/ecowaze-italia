@@ -2157,7 +2157,7 @@
       .btn-primary::after { display: none; }
     }
   </style>
-</head>
+<style>.trip-region,.google-planner{display:grid;gap:8px;margin:12px 0}.trip-region select,.leg-select{width:100%;padding:11px;border:1px solid #8797aa;border-radius:10px;background:var(--card,#fff);color:#182b40;font:inherit}.trip-region small,.google-planner small{font-size:.8rem;opacity:.85}.google-planner{padding:14px;border:1px solid #83a9bf;border-radius:16px;background:rgba(70,150,190,.09)}.google-planner h4,.google-planner p{margin:0}.google-planner label{display:grid;gap:5px}.leg-actions{display:flex;gap:6px;flex-wrap:wrap}.leg-actions button,.leg-open{padding:10px;border-radius:9px;border:1px solid #7595a9;font:inherit}.leg-open{background:#086bb3;color:white;text-decoration:none;flex:1;text-align:center}.leg-actions button:disabled{opacity:.45}.leg-progress{height:6px;background:#a6bac5;border-radius:5px;overflow:hidden}.leg-progress span{display:block;width:25%;height:100%;background:#1684c2;transition:width .2s}@media(prefers-color-scheme:dark){.trip-region select,.leg-select{background:#203145;color:#fff}}</style><style>.leg-preview{width:100%;max-height:190px;background:rgba(110,150,170,.10);border-radius:12px}.preview-leg{fill:none;stroke:#849bab;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.preview-leg.active{stroke:#087cce;stroke-width:5}.leg-preview circle{fill:#fff;stroke:#496a82;stroke-width:1.5}</style><style>.plan-body{display:grid;gap:8px}.export-kml{padding:10px;border:1px solid #7595a9;border-radius:9px;font:inherit;cursor:pointer}.leg-coords{font-variant-numeric:tabular-nums;font-size:.85rem}.google-planner details{font-size:.85rem}</style><style>.route-instructions{max-height:260px;overflow:auto;padding-left:22px}.route-instructions li{padding:5px 0}.route-instructions small{white-space:nowrap}</style><style>.ac-history-head{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;font-size:.8rem;opacity:.9}.clear-place-history{border:0;background:transparent;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}</style></head>
 <body>
   <div class="app-shell">
     <!-- 1. HEADER -->
@@ -2200,7 +2200,7 @@
     <!-- 3. TRIP PLANNER (overflow: visible) -->
     <section class="card planner-card" aria-label="Pianificatore percorso">
       <!-- Partenza -->
-      <div id="originWrap" class="input-wrap">
+      <div class="trip-region"><label for="regionHint">Regione per la ricerca</label><select id="regionHint"><option value="">Tutta Italia</option><option>Abruzzo</option><option>Basilicata</option><option>Calabria</option><option>Campania</option><option>Emilia-Romagna</option><option>Friuli-Venezia Giulia</option><option>Lazio</option><option>Liguria</option><option>Lombardia</option><option>Marche</option><option>Molise</option><option>Piemonte</option><option>Puglia</option><option>Sardegna</option><option>Sicilia</option><option>Toscana</option><option>Trentino-Alto Adige</option><option>Umbria</option><option>Valle d’Aosta</option><option>Veneto</option></select><small>Facoltativa. Puoi viaggiare anche tra regioni diverse.</small></div><div id="originWrap" class="input-wrap">
         <label class="input-label" for="originInput">Partenza</label>
         <div class="field-box">
           <span class="dot-origin" aria-hidden="true"></span>
@@ -2456,7 +2456,7 @@
         <ul>
           <li>Analizziamo la geometria completa e <strong>ogni singola manovra</strong> (<code>toll</code>, <code>highway</code>, sigle <code>A*</code>/<code>SS/SR/SP</code>, limiti velocità) senza usare dati di traffico inventati</li>
           <li>Per <strong>Senza Pedaggi</strong> eseguiamo ricerche dedicate (<code>use_tolls=0</code> e <code>use_highways=0</code>) e <strong>scartiamo automaticamente</strong> qualsiasi alternativa che contenga anche un solo tratto o barriera a pagamento</li>
-          <li><strong>Coerenza con Waze:</strong> Waze nei link esterni supporta <code>avoid_tolls</code> e <code>avoid_freeways</code> ma non supporta tappe multiple in un solo URL; per forzare esattamente un percorso intermedio puoi aprire le singole tappe verificate o usare Google Maps (<code>waypoints</code> + <code>avoid=tolls</code>)</li>
+          <li><strong>Coerenza con Google Maps:</strong> Le tappe guidano il percorso. Il navigatore può ricalcolare tra le tappe.</li>
         </ul>
       </div>
 
@@ -2969,6 +2969,7 @@
       /* =====================================================================
          2. STATO APPLICAZIONE
          ===================================================================== */
+      let tripRevision = 0;
       const state = {
         vehicles: [],
         selectedVehicleId: 'yaris-hybrid-2016',
@@ -3303,6 +3304,8 @@
       }
 
       async function fetchItalianPlaces(query, limit, signal) {
+        const hint = $('regionHint')?.value || '';
+        if (hint && !query.toLowerCase().includes(hint.toLowerCase())) query += ', ' + hint;
         const results = [];
         const seen = new Set();
         const pushUnique = (item) => {
@@ -3336,141 +3339,94 @@
         return results;
       }
 
+
+      const PLACE_HISTORY_KEY = 'ecowaze-place-history-v1';
+      function placeHistory() {
+        const saved=safeGet(PLACE_HISTORY_KEY,[]);
+        return Array.isArray(saved) ? saved.filter(p=>p && typeof p.label==='string' && Number.isFinite(p.lat) && Number.isFinite(p.lon)).slice(0,20) : [];
+      }
+      function placeKey(p) {
+        return Number(p.lat).toFixed(5)+','+Number(p.lon).toFixed(5);
+      }
+      function rememberPlace(p) {
+        if(!p || typeof p.label!=='string' || !Number.isFinite(p.lat) || !Number.isFinite(p.lon))return;
+        const key=placeKey(p);
+        safeSet(PLACE_HISTORY_KEY,[p,...placeHistory().filter(x=>placeKey(x)!==key)].slice(0,20));
+      }
       function setupAutocomplete(inputId, wrapId, dropdownId, clearBtnId, stateKey) {
-        const input = $(inputId);
-        const wrap = $(wrapId);
-        const dd = $(dropdownId);
-        const clearBtn = $(clearBtnId);
-        let debounce = null;
-        let controller = null;
-
-        function closeDd() {
-          dd.classList.remove('open');
-          wrap.classList.remove('is-active');
+        const input=$(inputId), wrap=$(wrapId), dd=$(dropdownId), clearBtn=$(clearBtnId);
+        let debounce=null, controller=null, revision=0;
+        const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+        function closeDd(){dd.classList.remove('open');wrap.classList.remove('is-active');}
+        function updateClear(){clearBtn.style.display=input.value.length?'flex':'none';}
+        function recentMatches(q) {
+          const term=normalize(q);
+          return placeHistory().filter(p=>!term || normalize([p.label,p.title,p.name,p.region].join(' ')).includes(term)).slice(0,6);
         }
-
-        function updateClear() {
-          clearBtn.style.display = input.value.length > 0 ? 'flex' : 'none';
+        function offlineMatches(q) {
+          const term=normalize(q);if(!term)return [];
+          return OFFLINE_CITIES.filter(c=>normalize(c.label).includes(term)||normalize(c.name).includes(term))
+            .sort((a,b)=>Number(!normalize(a.name).startsWith(term))-Number(!normalize(b.name).startsWith(term)) || a.name.localeCompare(b.name,'it')).slice(0,6);
         }
-
-        function renderDd(items) {
-          if (!items.length) {
-            dd.innerHTML = '<div class="ac-empty">Nessuna via o comune trovato</div>';
-            dd.classList.add('open');
-            wrap.classList.add('is-active');
-            return;
+        function renderDd(other,q) {
+          const recent=recentMatches(q), keys=new Set(recent.map(placeKey)), items=[...recent];
+          for(const p of other) {
+            if(!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lon))continue;
+            const key=placeKey(p);if(keys.has(key))continue;
+            keys.add(key);items.push(p);
           }
-          dd.innerHTML = items.map((c, idx) => `
-            <button type="button" class="ac-item" data-idx="${idx}" role="option">
-              <div class="ac-main">
-                <div class="ac-title">${esc(c.title || c.label)}${c.isStreet ? '<span class="ac-badge">Indirizzo</span>' : ''}</div>
-                <div class="ac-sub">${esc(c.sub || c.region || 'Italia')}</div>
-              </div>
-              <span class="ac-pill ${c.source === 'Offline' ? 'offline' : ''}">${esc(c.source || 'Italia')}</span>
-            </button>
-          `).join('');
-          dd.classList.add('open');
-          wrap.classList.add('is-active');
-
-          dd.querySelectorAll('.ac-item').forEach((el) => {
-            const pick = (ev) => {
-              ev.preventDefault();
-              ev.stopPropagation();
-              const chosen = items[Number(el.dataset.idx)];
-              state[stateKey] = chosen;
-              input.value = chosen.label;
-              updateClear();
-              closeDd();
-              input.blur();
-            };
-            el.addEventListener('pointerdown', pick);
-            el.addEventListener('mousedown', pick);
+          function row(p,i) {
+            return '<button type="button" class="ac-item" data-idx="'+i+'" role="option"><div class="ac-main"><div class="ac-title">'+esc(p.title||p.label)+'</div><div class="ac-sub">'+esc(p.sub||p.label||'Italia')+'</div></div><span class="ac-pill">'+(i<recent.length?'Recente':esc(p.source||'Italia'))+'</span></button>';
+          }
+          dd.innerHTML=(recent.length?'<div class="ac-history-head"><strong>Ricerche recenti</strong><button type="button" class="clear-place-history">Cancella</button></div>'+recent.map(row).join(''):'')+
+            (items.length>recent.length?'<div class="ac-history-head"><strong>Altri risultati</strong></div>'+items.slice(recent.length, recent.length+12).map((p,i)=>row(p,i+recent.length)).join(''):'')+
+            (!items.length?'<div class="ac-empty">'+(q?'Nessun luogo trovato':'Inizia a scrivere un luogo')+'</div>':'');
+          dd.classList.add('open');wrap.classList.add('is-active');
+          dd.querySelectorAll('.ac-item').forEach(el=>{
+            el.addEventListener('mousedown',e=>e.preventDefault());
+            el.addEventListener('click',e=>{
+              e.preventDefault();e.stopPropagation();
+              const chosen=items[Number(el.dataset.idx)];if(!chosen)return;
+              revision++;clearTimeout(debounce);if(controller)controller.abort();
+              state[stateKey]=chosen;input.value=chosen.label;tripRevision++;
+              rememberPlace(chosen);saveTripDraft();updateClear();closeDd();input.blur();
+            });
           });
-        }
-
-        function matchOffline(q) {
-          const term = q.trim().toLowerCase();
-          if (!term) return [];
-          return OFFLINE_CITIES.filter((c) => (
-            c.name.toLowerCase().includes(term) || c.label.toLowerCase().includes(term)
-          )).sort((a, b) => {
-            const aS = a.name.toLowerCase().startsWith(term) ? 0 : 1;
-            const bS = b.name.toLowerCase().startsWith(term) ? 0 : 1;
-            return aS - bS || a.name.localeCompare(b.name, 'it');
-          }).slice(0, 6);
-        }
-
-        input.addEventListener('input', () => {
-          state[stateKey] = null;
-          updateClear();
-          const q = input.value.trim();
-          clearTimeout(debounce);
-          if (controller) controller.abort();
-          if (q.length < 2) {
-            closeDd();
-            return;
+          const clear=dd.querySelector('.clear-place-history');
+          if(clear){
+            clear.addEventListener('mousedown',e=>e.preventDefault());
+            clear.addEventListener('click',e=>{
+              e.preventDefault();e.stopPropagation();safeSet(PLACE_HISTORY_KEY,[]);renderDd(offlineMatches(input.value),input.value);
+            });
           }
-          // Mostra subito i risultati offline (0ms)
-          const offlineMatches = matchOffline(q);
-          if (offlineMatches.length) renderDd(offlineMatches);
-
-          debounce = setTimeout(async () => {
-            try {
-              controller = new AbortController();
-              const timer = setTimeout(() => controller.abort(), 5000);
-              const onlineMatches = await fetchItalianPlaces(q, 10, controller.signal);
-              clearTimeout(timer);
-              const seen = new Set();
-              const merged = [];
-              onlineMatches.forEach((item) => {
-                if (!seen.has(item.dedupKey)) {
-                  seen.add(item.dedupKey);
-                  merged.push(item);
-                }
-              });
-              offlineMatches.forEach((c) => {
-                const k = `||${c.name.toLowerCase()}|${c.pr}`;
-                if (!seen.has(k) && !merged.some((m) => !m.isStreet && m.name.toLowerCase() === c.name.toLowerCase() && m.pr === c.pr)) {
-                  seen.add(k);
-                  merged.push(c);
-                }
-              });
-              if (merged.length) renderDd(merged.slice(0, 12));
-              else if (!offlineMatches.length) renderDd([]);
-            } catch (e) {
-              // Silenzioso: mantiene i risultati offline
-            }
-          }, 280);
+        }
+        input.addEventListener('input',()=>{
+          tripRevision++;state[stateKey]=null;saveTripDraft();updateClear();
+          const q=input.value.trim(), current=++revision;
+          clearTimeout(debounce);if(controller)controller.abort();
+          const offline=offlineMatches(q);renderDd(offline,q);
+          if(q.length<2)return;
+          debounce=setTimeout(async()=>{
+            const ctrl=new AbortController();controller=ctrl;
+            const timer=setTimeout(()=>ctrl.abort(),5000);
+            try{
+              const online=await fetchItalianPlaces(q,10,ctrl.signal);
+              if(current===revision && document.activeElement===input)renderDd([...online,...offline],q);
+            }catch(e){}finally{clearTimeout(timer);}
+          },280);
         });
-
-        input.addEventListener('focus', () => {
-          wrap.classList.add('is-active');
-          if (input.value.trim().length >= 2) {
-            const m = matchOffline(input.value);
-            if (m.length) renderDd(m);
-          }
+        input.addEventListener('focus',()=>renderDd(offlineMatches(input.value),input.value));
+        input.addEventListener('keydown',e=>{if(e.key==='Escape'){revision++;closeDd();}});
+        input.addEventListener('blur',()=>setTimeout(closeDd,170));
+        clearBtn.addEventListener('click',()=>{
+          revision++;clearTimeout(debounce);if(controller)controller.abort();
+          input.value='';tripRevision++;state[stateKey]=null;saveTripDraft();updateClear();input.focus();renderDd([], '');
         });
-
-        input.addEventListener('blur', () => {
-          setTimeout(closeDd, 170);
-        });
-
-        clearBtn.addEventListener('click', () => {
-          input.value = '';
-          state[stateKey] = null;
-          updateClear();
-          closeDd();
-          input.focus();
-        });
-
         updateClear();
       }
 
-      /* =====================================================================
-         7. MOTORE DI CALCOLO PERCORSO, CONSUMI REALI & PEDAGGI 2026
-         ===================================================================== */
       async function resolvePlace(text, currentObj) {
-        if (currentObj && currentObj.lat && currentObj.lon) return currentObj;
+        if (currentObj && Number.isFinite(currentObj.lat) && Number.isFinite(currentObj.lon) && currentObj.label === String(text).trim()) return currentObj;
         const raw = String(text || '').trim();
         const looksLikeStreet = /,|\d|\b(via|viale|corso|piazza|largo|vicolo|strada|lungo|borgo|località|fraz)\b/i.test(raw);
         if (!looksLikeStreet) {
@@ -3863,6 +3819,9 @@
         const totalKm = Math.max(0.5, kmU + kmE + kmA);
         return {
           provider: 'Valhalla',
+          geometry: coords,
+          instructions: mans.map(m=>({text:m.instruction || (m.street_names||[]).join(', '),km:Number(m.length)||0})).filter(m=>m.text),
+          roadNames: [...new Set(mans.flatMap(m => Array.isArray(m.street_names) ? m.street_names : []))],
           isVerifiedComplete: true,
           hasTollFlag: Boolean(trip.summary.has_toll),
           hasTollManeuver,
@@ -4056,6 +4015,9 @@
         const paidKm = Array.from(byRefMap.values()).reduce((acc, s) => acc + (s.free ? 0 : s.km), 0);
         return {
           provider: 'OSRM',
+          geometry: geometryCoords,
+          instructions: (rt.legs||[]).flatMap(l=>(l.steps||[]).map(s=>({text:[s.name||s.ref||'',s.maneuver?.type||''].filter(Boolean).join(' · '),km:(s.distance||0)/1000}))).filter(s=>s.text),
+          roadNames: [...new Set((rt.legs || []).flatMap(l => (l.steps || []).map(s => [s.ref, s.name].filter(Boolean).join(' '))).filter(Boolean))],
           isVerifiedComplete: Boolean(geometryCoords.length >= 2),
           hasTollFlag: paidKm > 0.05 || crossedBarriers.length > 0,
           hasTollManeuver: paidKm > 0.05,
@@ -4276,18 +4238,25 @@
         $('calcLabel').innerHTML = '<span class="spinner"></span><span>Analisi e verifica percorsi reali…</span>';
 
         try {
+          const revision = tripRevision;
           const [origin, dest] = await Promise.all([
             resolvePlace(oText, state.origin),
             resolvePlace(dText, state.dest)
           ]);
 
+          if (revision !== tripRevision) return;
           if (!origin || !dest) {
             showToast('Indirizzo o comune non trovato. Scegli dai suggerimenti.');
             return;
           }
 
+          if (!isItalianPlace(origin) || !isItalianPlace(dest)) {
+            showToast('Seleziona due località italiane dai suggerimenti.'); return;
+          }
           state.origin = origin;
           state.dest = dest;
+          rememberPlace(origin); rememberPlace(dest);
+          saveTripDraft();
           $('originInput').value = origin.label;
           $('destInput').value = dest.label;
           $('btnClearOrigin').style.display = 'flex';
@@ -4355,6 +4324,7 @@
             return list.map(parseValhallaTrip).filter(Boolean);
           };
 
+          if (revision !== tripRevision) return;
           let tollCandidates = collectValhallaTrips(vTollRes);
           let freeCandidates = [
             ...collectValhallaTrips(vNoTollStrictRes),
@@ -4373,6 +4343,7 @@
             }
           }
 
+          if (revision !== tripRevision) return;
           if (!tollCandidates.length) {
             showToast('Servizio percorsi non raggiungibile. Riprova tra qualche secondo.');
             return;
@@ -4421,12 +4392,12 @@
           let altVal = null;
           const altPool = [...tollCandidates.slice(1), ...freeCandidates];
           for (const cand of altPool) {
-            if (parsedFree && Math.abs(cand.km - parsedFree.km) < 0.8 && Math.abs(cand.min - parsedFree.min) < 2) continue;
+            if (parsedFree && !routesDifferent(cand, parsedFree)) continue;
             const vRes = validateRouteCandidate(cand, 'any', activeTollClass, corr);
             if (!vRes.valid) continue;
-            const distinctDist = Math.abs(cand.km - parsedHw.km) >= 1.2;
-            const diffToll = Math.abs(vRes.toll - hwToll) >= 0.2;
-            if (distinctDist || diffToll) {
+            const distinctDist = routesDifferent(cand, parsedHw);
+            const differsFromFree = Boolean(parsedFree && !routesDifferent(cand, parsedFree));
+            if (distinctDist && !differsFromFree) {
               parsedAlt = cand;
               altVal = vRes;
               break;
@@ -4437,6 +4408,7 @@
           const baseMin = parsedHw.min;
           const exitOptions = buildExitOptions(parsedHw, origin, dest, corr);
 
+          saveTripDraft();
           state.calcCounter += 1;
           state.selectedExitKey = 'auto';
           state.selectedStrategyKey = 'auto';
@@ -4469,6 +4441,150 @@
         }
       }
 
+function isItalianPlace(p) { return Boolean(p && Number.isFinite(p.lat) && Number.isFinite(p.lon)); }
+      function routesDifferent(a, b) {
+  if (!a || !b) return true;
+  if (!a.geometry || !b.geometry || a.geometry.length < 2 || b.geometry.length < 2) return Math.abs(a.km-b.km) >= 1.2 || Math.abs(a.min-b.min) >= 2;
+  const sample = (g, n) => Array.from({length:n}, (_,i) => {const p=g[Math.round(i*(g.length-1)/(n-1))]; return {lat:p[1],lon:p[0]};});
+  const aa=sample(a.geometry, 40), bb=sample(b.geometry, 40);
+  const far=aa.filter(p => Math.min(...bb.map(q => haversineKm(p,q))) > 0.35).length;
+  return far >= 4 || Math.abs(a.km-b.km) > Math.max(2, a.km*0.08);
+}
+function saveTripDraft() {
+  safeSet('ecowaze-trip-draft-v1', {origin:state.origin, dest:state.dest, originText:$('originInput').value, destText:$('destInput').value});
+}
+
+const routePlans = new Map();
+let routePlanSerial = 0;
+function makeMapLeg(g, indices, distance, avoidTolls, avoidHighways) {
+  const coord=i=>g[i][1].toFixed(6)+','+g[i][0].toFixed(6);
+  const a=indices[0], b=indices[indices.length-1], via=indices.slice(1,-1).map(coord);
+  const p=new URLSearchParams({api:'1',origin:coord(a),destination:coord(b),travelmode:'driving'});
+  if(via.length)p.set('waypoints',via.join('|'));
+  const avoid=[avoidTolls?'tolls':'',avoidHighways?'highways':''].filter(Boolean);
+  if(avoid.length)p.set('avoid',avoid.join(','));
+  return {url:'https://www.google.com/maps/dir/?'+p.toString(),from:distance[a],to:distance[b],points:via,startIndex:a,endIndex:b};
+}
+function routeDistances(g) {
+  const d=[0];
+  for(let i=1;i<g.length;i++)d.push(d[i-1]+haversineKm({lon:g[i-1][0],lat:g[i-1][1]},{lon:g[i][0],lat:g[i][1]}));
+  return d;
+}
+function bestSplit(g,d,a,b) {
+  if(b<=a+1)return null;
+  const sx=111.32*Math.cos((g[a][1]+g[b][1])*Math.PI/360), sy=111.32;
+  const dx=(g[b][0]-g[a][0])*sx, dy=(g[b][1]-g[a][1])*sy, den=dx*dx+dy*dy;
+  const len=d[b]-d[a]; let far=-1, dev=0, mid=a+1, md=Infinity;
+  for(let i=a+1;i<b;i++){
+    const x=(g[i][0]-g[a][0])*sx,y=(g[i][1]-g[a][1])*sy;
+    const t=den?Math.max(0,Math.min(1,(x*dx+y*dy)/den)):0;
+    const error=Math.hypot(x-t*dx,y-t*dy);
+    if(error>dev){dev=error;far=i;}
+    const m=Math.abs(d[i]-(d[a]+d[b])/2);if(m<md){md=m;mid=i;}
+  }
+  const fraction=far<0?0:(d[far]-d[a])/Math.max(len,1e-9);
+  return {index:dev>0.1&&fraction>0.12&&fraction<0.88?far:mid,dev,score:dev+len*0.015};
+}
+function planGoogleLegs(parsed, avoidTolls, avoidHighways, mode='single') {
+  const g=(parsed && parsed.geometry || []).filter(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1]));
+  if(g.length<2)return [];
+  const d=routeDistances(g), last=g.length-1;
+  if(mode==='single'){
+    const anchors=[0,last];
+    while(anchors.length<11){
+      let best=null, pos=-1;
+      for(let j=0;j<anchors.length-1;j++){
+        const s=bestSplit(g,d,anchors[j],anchors[j+1]);
+        if(s && (!best || s.score>best.score)){best=s;pos=j+1;}
+      }
+      if(!best)break;
+      anchors.splice(pos,0,best.index);
+    }
+    return [makeMapLeg(g,anchors,d,avoidTolls,avoidHighways)];
+  }
+  const maxVia=mode==='desktop'?9:3, anchors=[0];
+  function split(a,b,depth){
+    if(b<=a+1||depth>=18){anchors.push(b);return;}
+    const s=bestSplit(g,d,a,b);
+    if(d[b]-d[a]<=3 && s.dev<=0.1){anchors.push(b);return;}
+    split(a,s.index,depth+1);split(s.index,b,depth+1);
+  }
+  split(0,last,0);
+  const legs=[];
+  for(let i=0;i<anchors.length-1;i+=maxVia+1){
+    const part=anchors.slice(i,Math.min(i+maxVia+2,anchors.length));
+    legs.push(makeMapLeg(g,part,d,avoidTolls,avoidHighways));
+  }
+  return legs;
+}
+function drawLegPreview(parsed,legs) {
+  const g=parsed.geometry; let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+  for(const p of g){minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1]);}
+  const cos=Math.cos((minY+maxY)*Math.PI/360),w=Math.max(.00001,(maxX-minX)*cos),ht=Math.max(.00001,maxY-minY);
+  const scale=Math.min(276/w,126/ht),ox=(300-w*scale)/2,oy=(150-ht*scale)/2;
+  const xy=p=>[(ox+(p[0]-minX)*cos*scale).toFixed(1),(150-oy-(p[1]-minY)*scale).toFixed(1)].join(',');
+  const lines=legs.map((l,i)=>'<polyline data-leg="'+i+'" class="preview-leg '+(i===0?'active':'')+'" points="'+g.slice(l.startIndex,l.endIndex+1).map(xy).join(' ')+'" />').join('');
+  return '<svg class="leg-preview" role="img" aria-label="Schema della traccia" viewBox="0 0 300 150">'+lines+'</svg>';
+}
+function plannerBody(id, mode) {
+  const entry=routePlans.get(id);if(!entry)return '';
+  const legs=planGoogleLegs(entry.parsed,entry.item.avoidTolls,entry.item.avoidFreeways,mode);
+  entry.legs=legs;entry.mode=mode;if(!legs.length)return '';
+  const opts=legs.map((l,i)=>'<option value="'+i+'">Tratto '+(i+1)+' · '+l.from.toFixed(1)+'–'+l.to.toFixed(1)+' km</option>').join('');
+  return drawLegPreview(entry.parsed,legs)+'<label>Tratto del viaggio<select class="leg-select" '+(legs.length===1?'disabled':'')+'>'+opts+'</select></label>'+
+  '<div class="leg-actions"><button type="button" class="leg-prev" disabled>‹ Indietro</button><a class="leg-open" target="_blank" rel="noopener noreferrer" href="'+esc(legs[0].url)+'">Apri su Google Maps ↗</a><button type="button" class="leg-next" '+(legs.length===1?'disabled':'')+'>Avanti ›</button></div>'+
+  '<small class="leg-status"></small><details><summary>Coordinate delle tappe selezionate</summary><ol class="leg-coords"></ol></details>';
+}
+function renderGooglePlanner(parsed,item) {
+  if(!parsed || !Array.isArray(parsed.geometry)||parsed.geometry.length<2)return '';
+  const id=String(++routePlanSerial);routePlans.set(id,{parsed,item});
+  return '<section class="google-planner" data-plan="'+id+'" aria-label="Navigazione Google Maps"><h4>🗺️ Navigazione Google Maps</h4>'+
+  '<label>Modalità<select class="plan-mode"><option value="single">Link unico · fino a 9 tappe</option><option value="desktop">Tratti dettagliati · fino a 9 tappe</option><option value="mobile">Tratti mobili · fino a 3 tappe</option></select></label>'+
+  '<div class="plan-body">'+plannerBody(id,'single')+'</div><button type="button" class="export-kml">Scarica traccia completa (.kml)</button><a href="https://www.google.com/mymaps" target="_blank" rel="noopener noreferrer">Apri Google My Maps per importare il KML ↗</a>'+
+  '<small>Google Maps supporta fino a 9 tappe su alcune piattaforme e 3 nei browser mobili. Alcuni prodotti ignorano le tappe. Per viaggi lunghi scegli i tratti mobili o dettagliati. Google può ricalcolare tra le tappe.</small></section>';
+}
+function updatePlanner(box,i) {
+  const entry=routePlans.get(box.dataset.plan);if(!entry || !entry.legs.length)return;
+  i=Math.max(0,Math.min(entry.legs.length-1,i));
+  const l=entry.legs[i], sel=box.querySelector('.leg-select');sel.selectedIndex=i;
+  box.querySelector('.leg-open').href=l.url;
+  box.querySelector('.leg-prev').disabled=i===0;box.querySelector('.leg-next').disabled=i===entry.legs.length-1;
+  box.querySelector('.leg-status').textContent='Tratto '+(i+1)+' di '+entry.legs.length+' · '+l.points.length+' tappe intermedie';
+  const list=box.querySelector('.leg-coords');list.replaceChildren();
+  for(const p of l.points){const li=document.createElement('li');li.textContent=p;list.appendChild(li);}
+  box.querySelectorAll('.preview-leg').forEach((line,j)=>line.classList.toggle('active',i===j));
+}
+function downloadRouteKml(entry) {
+  const coords=entry.parsed.geometry.map(p=>p[0]+','+p[1]+',0').join(' ');
+  const names=(entry.parsed.roadNames||[]).join(' → ');
+  const xml='<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark><name>EcoWaze - traccia calcolata</name><description>'+esc(names)+'</description><Style><LineStyle><color>ffce7c08</color><width>4</width></LineStyle></Style><LineString><tessellate>1</tessellate><coordinates>'+coords+'</coordinates></LineString></Placemark></Document></kml>';
+  const url=URL.createObjectURL(new Blob([xml],{type:'application/vnd.google-earth.kml+xml'}));
+  const a=document.createElement('a');a.href=url;a.download='EcoWaze-traccia.kml';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function installPlannerEvents() {
+  document.addEventListener('change',e=>{
+    if(e.target.matches('.plan-mode')){
+      const box=e.target.closest('.google-planner');box.querySelector('.plan-body').innerHTML=plannerBody(box.dataset.plan,e.target.value);updatePlanner(box,0);
+    }else if(e.target.matches('.leg-select'))updatePlanner(e.target.closest('.google-planner'),e.target.selectedIndex);
+  });
+  document.addEventListener('click',e=>{
+    const btn=e.target.closest('.leg-prev,.leg-next,.export-kml');if(!btn)return;
+    const box=btn.closest('.google-planner'),entry=routePlans.get(box.dataset.plan);if(!entry)return;
+    if(btn.matches('.export-kml')){downloadRouteKml(entry);return;}
+    const sel=box.querySelector('.leg-select');updatePlanner(box,sel.selectedIndex+(btn.matches('.leg-next')?1:-1));
+  });
+}
+function routeDetail(parsed) {
+  if (!parsed || !Array.isArray(parsed.geometry) || parsed.geometry.length < 2) return '';
+  const g=parsed.geometry, xs=g.map(p=>p[0]), ys=g.map(p=>p[1]);
+  const minX=xs.reduce((a,b)=>Math.min(a,b),Infinity), maxX=xs.reduce((a,b)=>Math.max(a,b),-Infinity), minY=ys.reduce((a,b)=>Math.min(a,b),Infinity), maxY=ys.reduce((a,b)=>Math.max(a,b),-Infinity);
+  const scale=Math.min(280/Math.max(0.00001,(maxX-minX)*Math.cos((minY+maxY)*Math.PI/360)), 140/Math.max(0.00001,maxY-minY));
+  const cos=Math.cos((minY+maxY)*Math.PI/360);
+  const pts=g.map(p=>[10+(p[0]-minX)*cos*scale,150-(p[1]-minY)*scale].map(n=>n.toFixed(2)).join(',')).join(' ');
+  const names=(parsed.roadNames || []).map(esc).join(' → ');
+  const steps=(parsed.instructions||[]).map(s=>'<li>'+esc(s.text)+' <small>('+s.km.toFixed(2)+' km)</small></li>').join('');
+  return '<details class=route-points-box><summary>Geometria e strade del percorso</summary><svg role=img aria-label="Traccia del percorso" viewBox="0 0 300 160" style="width:100%;max-height:200px"><polyline points="'+pts+'" fill=none stroke=currentColor stroke-width=2 stroke-linejoin=round /></svg><p>'+ (names || 'Nomi strade non disponibili') +'</p><small>Traccia fornita dal motore di routing. Il navigatore esterno può ricalcolare il tragitto.</small>'+(steps?'<h4>Indicazioni del motore</h4><ol class=route-instructions>'+steps+'</ol>':'')+'</details>';
+}
       function computeCost(v, spec) {
         const mult = state.roundTrip ? 2 : 1;
         const km = spec.km * mult;
@@ -4509,16 +4625,6 @@
           params.set('waypoints', waypoints.slice(0, 3).map((w) => `${w.lat},${w.lon}`).join('|'));
         }
         return `https://www.google.com/maps/dir/?${params.toString()}`;
-      }
-
-      function buildWazeUrl(query, coords, avoidTolls, avoidFreeways) {
-        const noToll = Boolean(avoidTolls);
-        const noFreeway = avoidFreeways !== undefined ? Boolean(avoidFreeways) : noToll;
-        const tollParam = `&avoid_tolls=${noToll ? 'true' : 'false'}&avoid_freeways=${noFreeway ? 'true' : 'false'}`;
-        if (coords && coords.lat && coords.lon) {
-          return `https://www.waze.com/ul?ll=${coords.lat},${coords.lon}&navigate=yes${tollParam}`;
-        }
-        return `https://www.waze.com/ul?q=${encodeURIComponent(query)}&navigate=yes${tollParam}`;
       }
 
       // Animazione fluida count-up su importi €
@@ -4565,6 +4671,7 @@
       }
 
       function renderResults() {
+        routePlans.clear();
         const r = state.lastResult;
         if (!r) return;
         const v = getActiveVehicle();
@@ -4594,7 +4701,7 @@
         const activeSourceText = overrideToll !== null ? `${r.sourceText} + Ricevuta salvata` : r.sourceText;
 
         const hwIsAlreadyFree = hwToll === 0 && !r.parsedHw.hasTollFlag;
-        const freeSameAsHw = Boolean(r.parsedFree && Math.abs(r.parsedFree.km - r.baseKm) < 0.8 && Math.abs(r.parsedFree.min - r.baseMin) < 2);
+        const freeSameAsHw = Boolean(r.parsedFree && !routesDifferent(r.parsedFree, r.parsedHw));
 
         const stratSpecs = [
           {
@@ -4790,21 +4897,15 @@
           const pointsBoxHtml = `
             <div class="route-points-box">
               <div class="route-points-head">
-                <span>Tappe intermedie verificate per Waze (${cps.length})</span>
+                <span>Tappe intermedie del percorso (${cps.length})</span>
                 <div class="route-points-actions">
                   ${cps.length ? `<button type="button" class="btn-mini-pill btn-copy-pts">Copia punti</button>` : ''}
                   <button type="button" class="btn-mini-pill primary btn-save-route">Salva</button>
                 </div>
               </div>
               <div class="route-points-list">
-                ${cps.map((pt, idx) => `
-                  <a class="wp-chip-link" href="${buildWazeUrl(pt.label, pt, item.avoidTolls, item.avoidFreeways)}" target="_blank" rel="noopener noreferrer">
-                    <strong>${idx + 1}.</strong> ${esc(pt.label)}
-                  </a>
-                `).join('')}
-                <a class="wp-chip-link" href="${buildWazeUrl(r.dest.label, r.dest, item.avoidTolls, item.avoidFreeways)}" target="_blank" rel="noopener noreferrer">
-                  <strong>Arrivo:</strong> ${esc(r.dest.title || r.dest.name)}
-                </a>
+                ${cps.map((pt,idx)=>`<span class="wp-chip-link"><strong>${idx+1}.</strong> ${esc(pt.label)}</span>`).join('')}
+                <span class="wp-chip-link"><strong>Arrivo:</strong> ${esc(r.dest.title || r.dest.name)}</span>
               </div>
             </div>
           `;
@@ -4829,20 +4930,13 @@
               <div><span class="stat-k">Distanza &amp; Tempo</span><span class="stat-v">${item.c.km.toFixed(1)} km · ${fmtMin(item.c.min)}</span></div>
             </div>
             <p class="strat-note">${esc(item.desc)} (${item.c.liters.toFixed(1)} L · ${item.c.kmL.toFixed(1)} km/L${state.tireMode === 'custom' ? ` · ${item.c.tireBar.toFixed(1)} bar` : ''})</p>
-            ${pointsBoxHtml}
+            ${renderGooglePlanner(item.key === 'hw' ? r.parsedHw : item.key === 'mixed' ? r.parsedAlt : r.parsedFree, item)}
+              ${routeDetail(item.key === 'hw' ? r.parsedHw : item.key === 'mixed' ? r.parsedAlt : r.parsedFree)}
+              ${pointsBoxHtml}
             <div class="nav-actions-row">
-              <a class="btn-gmaps-full" href="${buildGoogleMapsUrl(r.origin, r.dest, item.navWaypoints, item.avoidTolls)}" target="_blank" rel="noopener noreferrer">
-                Apri in Google Maps
-              </a>
-              <a class="btn-waze-mini" href="${buildWazeUrl(r.dest.label, r.dest, item.avoidTolls, item.avoidFreeways)}" target="_blank" rel="noopener noreferrer">
-                Apri con Waze
-              </a>
+
             </div>
-            <div class="waze-limit-note">
-              ${item.avoidTolls
-                ? 'Waze apre con <code>avoid_tolls=true</code>' + (item.avoidFreeways ? ' + <code>avoid_freeways=true</code>' : '') + '. Waze non supporta tappe multiple in un solo link: usa le tappe sopra o Google Maps per vincolare la traiettoria esatta.'
-                : 'Waze apre con <code>avoid_tolls=false</code>. Per vincolare la traiettoria esatta usa le tappe sopra o Google Maps.'}
-            </div>
+            <div class="waze-limit-note">Google Maps può ricalcolare il percorso tra le tappe. La traccia analizzata resta disponibile in EcoWaze.</div>
           `;
 
           if (shouldAnimate) {
@@ -4850,7 +4944,7 @@
           }
 
           card.addEventListener('click', (e) => {
-            if (e.target.closest('a') || e.target.closest('button')) return;
+            if (e.target.closest('a,button,select,input,label,details,.google-planner')) return;
             state.selectedStrategyKey = item.key;
             renderResults();
           });
@@ -4864,7 +4958,7 @@
                 ...cps.map((p, idx) => `${idx + 1}. ${p.label} (${p.lat}, ${p.lon})`),
                 `Arrivo: ${r.dest.label} (${r.dest.lat.toFixed(5)}, ${r.dest.lon.toFixed(5)})`
               ].join('\n');
-              copyText(lines, 'Punti percorso copiati per Waze');
+              copyText(lines, 'Punti del percorso copiati');
             });
           }
 
@@ -4877,6 +4971,8 @@
           }
 
           container.appendChild(card);
+          const plannerBox=card.querySelector('.google-planner');
+          if(plannerBox) updatePlanner(plannerBox,0);
         });
 
         // Carpooling display
@@ -5177,12 +5273,7 @@
             const metaText = isFav && item.stratTitle
               ? `${esc(item.stratTitle)} · ${pts.length} punti · ${item.avoidTolls ? 'Senza pedaggi' : 'Con pedaggi'}`
               : 'Tocca per caricare e calcolare';
-            const ptsHtml = isFav && pts.length
-              ? `<div class="route-points-list" style="margin-top:6px;">
-                  ${pts.map((pt, i) => `<a class="wp-chip-link" href="${buildWazeUrl(pt.label, pt, item.avoidTolls, item.avoidFreeways)}" target="_blank" rel="noopener noreferrer"><strong>${i + 1}.</strong> ${esc(pt.label)}</a>`).join('')}
-                  <a class="wp-chip-link" href="${buildWazeUrl(item.d.label, item.d, item.avoidTolls, item.avoidFreeways)}" target="_blank" rel="noopener noreferrer"><strong>Arrivo Waze</strong></a>
-                </div>`
-              : '';
+            const ptsHtml = isFav && pts.length ? '<div class="route-points-list">' + pts.map((pt,i)=>'<span class="wp-chip-link">'+(i+1)+'. '+esc(pt.label)+'</span>').join('') + '</div>' : '';
             row.innerHTML = `
               <div style="flex:1; min-width:0;">
                 <button type="button" class="saved-main">
@@ -5223,6 +5314,7 @@
          9. INIZIALIZZAZIONE & EVENT LISTENERS
          ===================================================================== */
       function init() {
+        installPlannerEvents();
         initTheme();
         const savedV = safeGet(STORAGE_KEYS.vehicles, null);
         state.vehicles = Array.isArray(savedV) && savedV.length ? savedV : JSON.parse(JSON.stringify(DEFAULT_VEHICLES));
@@ -5284,7 +5376,15 @@
         state.dest = null;
         $('originInput').value = state.origin.label;
         $('destInput').value = '';
+        const draft = safeGet('ecowaze-trip-draft-v1', null);
+        if (draft && typeof draft.originText === 'string' && typeof draft.destText === 'string') {
+          state.origin = draft.origin || null; state.dest = draft.dest || null;
+          $('originInput').value = draft.originText; $('destInput').value = draft.destText;
+        }
 
+        const regionHint = $('regionHint');
+        regionHint.value = safeGet('ecowaze-region-hint', '') || '';
+        regionHint.addEventListener('change', () => safeSet('ecowaze-region-hint', regionHint.value));
         renderVehicles();
         setupAutocomplete('originInput', 'originWrap', 'originDropdown', 'btnClearOrigin', 'origin');
         setupAutocomplete('destInput', 'destWrap', 'destDropdown', 'btnClearDest', 'dest');
@@ -5313,6 +5413,7 @@
             } catch (e) {}
             state.origin = place;
             $('originInput').value = place.label;
+            tripRevision++; saveTripDraft();
             $('btnClearOrigin').style.display = 'flex';
             showToast(`Partenza: ${place.label}`);
           }, () => showToast('Permesso GPS negato o non disponibile'), { timeout: 6000 });
@@ -5326,6 +5427,7 @@
           const tmpVal = $('originInput').value;
           $('originInput').value = $('destInput').value;
           $('destInput').value = tmpVal;
+          tripRevision++; saveTripDraft();
         });
 
         // Prezzo carburante (inserimento manuale)
@@ -5368,6 +5470,7 @@
             $('destInput').value = p.dataset.d;
             state.origin = OFFLINE_CITIES.find((c) => c.label === p.dataset.o) || null;
             state.dest = OFFLINE_CITIES.find((c) => c.label === p.dataset.d) || null;
+            tripRevision++; saveTripDraft();
             $('btnClearOrigin').style.display = 'flex';
             $('btnClearDest').style.display = 'flex';
             calculateTrip();
