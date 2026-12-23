@@ -1,12 +1,13 @@
-/* EcoWaze Italia — Service Worker */
-const APP_CACHE = 'ecowaze-italia-app-v17';
-const API_CACHE = 'ecowaze-italia-api-v1';
+/* EcoMove — Service Worker */
+const APP_CACHE = 'ecomove-app-v18';
+const API_CACHE = 'ecomove-api-v1';
 
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
   './icons/favicon-64.png',
+  './icons/ecomove-logo.png',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -34,7 +35,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key.startsWith('ecowaze-italia-') && !validCaches.has(key))
+          .filter((key) => (key.startsWith('ecomove-') || key.startsWith('ecowaze-italia-')) && !validCaches.has(key))
           .map((key) => caches.delete(key))
       )
     )

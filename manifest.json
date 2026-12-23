@@ -1,17 +1,21 @@
 {
   "id": "./",
-  "name": "EcoWaze Italia — Consumi Reali & Pedaggi",
-  "short_name": "EcoWaze",
-  "description": "Calcola e confronta consumi reali, costo carburante e pedaggi autostradali in Italia per ogni veicolo, con apertura diretta su Waze.",
+  "name": "EcoMove — Percorsi e pedaggi",
+  "short_name": "EcoMove",
+  "description": "Pianifica percorsi in Italia e confronta consumi, carburante e pedaggi con Google Maps.",
   "lang": "it",
   "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0D1625",
-  "theme_color": "#0077B6",
-  "categories": ["navigation", "travel", "utilities"],
+  "background_color": "#12382D",
+  "theme_color": "#12382D",
+  "categories": [
+    "navigation",
+    "travel",
+    "utilities"
+  ],
   "icons": [
     {
       "src": "./icons/favicon-64.png",

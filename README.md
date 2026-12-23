@@ -1,8 +1,15 @@
-# EcoWaze Italia
+# EcoMove
 
-**Versione corrente · 17 — Percorsi e temi personalizzati**
+**Versione corrente · 18 — Identità EcoMove**
 
 PWA per confrontare percorsi, consumi e costi di viaggio in Italia.
+
+## Novità della versione 18
+
+- Nuovo nome EcoMove in interfaccia, condivisione, manifest e documentazione.
+- Logo fornito integrato nella testata, nella finestra Info e nelle icone PWA, favicon e Apple Touch.
+- Migrazione automatica delle preferenze e della cronologia già salvate sul dispositivo.
+- Indirizzo GitHub Pages invariato.
 
 ## Novità della versione 17
 
@@ -13,6 +20,8 @@ PWA per confrontare percorsi, consumi e costi di viaggio in Italia.
 - Percorsi recenti al posto degli esempi predefiniti. Un unico menu per tema automatico, chiaro, scuro, festività, colori predefiniti e personalizzati.
 
 ## Archivio aggiornamenti
+
+- [18 · Identità EcoMove](aggiornamenti/v18-identita-ecomove/VERSIONE.md) · 2026-12-23 · Nuovo nome e logo.
 
 - [17 · Percorsi e temi personalizzati](aggiornamenti/v17-precisione-temi/VERSIONE.md) · 2026-12-23 · Controlli dei percorsi, cronologia e temi.
 
@@ -29,7 +38,7 @@ Ogni cartella contiene il codice della versione, la descrizione delle modifiche 
 
 ## Avvio
 
-Servi la cartella tramite HTTPS o localhost. Per GitHub Pages pubblica la radice del repository. Il service worker usa la cache v17.
+Servi la cartella tramite HTTPS o localhost. Per GitHub Pages pubblica la radice del repository. Il service worker usa la cache v18.
 
 ## Limiti dei dati
 

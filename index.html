@@ -6,10 +6,10 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="EcoWaze" />
-  <meta name="theme-color" content="#0077B6" />
-  <meta name="description" content="Calcola e confronta consumi reali, costo carburante e pedaggi autostradali in Italia per ogni veicolo, con apertura diretta su Waze." />
-  <title>EcoWaze Italia — Consumi Reali &amp; Pedaggi</title>
+  <meta name="apple-mobile-web-app-title" content="EcoMove" />
+  <meta name="theme-color" content="#12382D" />
+  <meta name="description" content="EcoMove pianifica percorsi in Italia e confronta consumi, carburante e pedaggi con apertura in Google Maps." />
+  <title>EcoMove — Consumi Reali &amp; Pedaggi</title>
 
   <!-- Icons & PWA Manifest -->
   <link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon-64.png" />
@@ -45,8 +45,8 @@
       --warn: #D97706;
       --warn-soft: rgba(217, 119, 6, 0.13);
       --danger: #DC2626;
-      --waze: #0099FF;
-      --waze-bg: #33CCFF;
+      --maps: #0099FF;
+      --maps-bg: #33CCFF;
 
       --radius: 16px;
       --radius-sm: 12px;
@@ -129,7 +129,7 @@
     .app-header {
       display: flex;
       align-items: center;
-      justify-content: flex-end;
+      justify-content: space-between;
       gap: 10px;
       padding: 2px 2px 0;
     }
@@ -747,7 +747,7 @@
     }
 
     /* =====================================================================
-       5. RISULTATI, VERDETTO, STRATEGIE & WAZE HUB
+       5. RISULTATI, VERDETTO, STRATEGIE & MAPS HUB
        ===================================================================== */
     .results-wrap {
       display: flex;
@@ -930,11 +930,11 @@
       flex-shrink: 0;
     }
 
-    .btn-waze-full {
+    .btn-maps-full {
       width: 100%;
       min-height: 44px;
       border-radius: var(--radius-sm);
-      background: var(--waze-bg);
+      background: var(--maps-bg);
       color: #082F49;
       font-size: 14px;
       font-weight: 800;
@@ -1045,7 +1045,7 @@
       white-space: nowrap;
     }
 
-    /* Waze Hub Grid */
+    /* Collegamenti di navigazione */
     .hub-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1078,7 +1078,7 @@
       margin-top: 2px;
     }
 
-    .hub-btn.waze-accent {
+    .hub-btn.maps-accent {
       background: rgba(51, 204, 255, 0.16);
       border-color: rgba(0, 153, 255, 0.35);
     }
@@ -1605,7 +1605,7 @@
       cursor: pointer;
     }
 
-    .btn-waze-mini {
+    .btn-maps-mini {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -1701,7 +1701,7 @@
       color: var(--danger);
     }
 
-    .waze-limit-note {
+    .maps-limit-note {
       margin-top: 6px;
       font-size: 10.5px;
       line-height: 1.38;
@@ -1771,10 +1771,10 @@
       color: var(--text-2);
     }
 
-    .btn-exit-waze {
+    .btn-exit-maps {
       padding: 6px 10px;
       border-radius: var(--radius-pill);
-      background: var(--waze);
+      background: var(--maps);
       color: #fff;
       font-size: 11.5px;
       font-weight: 800;
@@ -2170,6 +2170,7 @@
 </style>
 <style>.compact-references{flex-direction:row;align-items:flex-start;justify-content:space-between}.compact-references details{flex:1;min-width:0}.compact-references summary,.toll-info summary{cursor:pointer;font-size:11px;font-weight:700;color:var(--text-2)}.compact-references .route-points-list{margin:8px 0}.toll-info{margin-top:5px}.toll-info p{font-size:11px;color:var(--text-2);margin:5px 0}.calc-christmas-art{display:none;pointer-events:none;position:absolute;right:9px;top:50%;transform:translateY(-50%);width:43px;height:34px}html[data-festival="christmas"] #btnCalculate .calc-christmas-art{display:block}html[data-festival="christmas"] #btnCalculate{padding-inline:48px}@media(max-width:350px){.calc-christmas-art{width:30px;right:5px}html[data-festival="christmas"] #btnCalculate{padding-inline:34px}}</style><style>
 .calc-festival-icon{position:absolute;right:13px;font-size:23px;pointer-events:none}.calc-festival-icon[hidden]{display:none!important}
+.eco-info-brand{display:flex;align-items:center;gap:14px;margin:12px 0}.eco-info-brand img{border-radius:12px;object-fit:contain}.eco-info-brand p{margin:4px 0;color:var(--text-2);font-size:13px}
 .trip-advanced{margin:8px 0 12px;border:1px solid var(--border);background:var(--surface-2);border-radius:12px;padding:10px 12px}
 .trip-advanced>summary,.maps-compare>summary{cursor:pointer;font-size:13px;font-weight:750;color:var(--text-2)}
 .trip-advanced .tire-row{margin-top:10px}.trip-advanced .toggles-row{margin-top:10px}
@@ -2185,6 +2186,7 @@
   <div class="app-shell">
     <!-- 1. HEADER -->
     <header class="app-header">
+      <div class="brand-left"><div class="app-icon"><img src="./icons/icon-192.png" alt="Logo EcoMove" width="40" height="40"/></div><div class="brand-titles"><h1 class="app-title">EcoMove</h1><p class="app-subtitle">Percorsi e pedaggi</p></div></div>
       <div class="header-actions">
         <span id="festivalBadge" class="festival-badge" role="img" hidden></span>
         <button id="btnOpenInfo" class="icon-btn" type="button" aria-label="Info e come calcoliamo i dati">
@@ -2441,12 +2443,13 @@
         <button id="btnCloseInfoModal" class="icon-btn" type="button" aria-label="Chiudi">×</button>
       </div>
 
+      <div class="eco-info-brand"><img src="./icons/ecomove-logo.png" alt="Marchio EcoMove" width="88" height="104"/><div><strong>EcoMove</strong><p>Pianificatore di percorsi e pedaggi</p></div></div>
       <div class="info-section">
         <h4>1. Tutte le vie e i comuni d'Italia</h4>
         <p>La ricerca interroga in tempo reale <strong>OpenStreetMap Nominatim</strong> (<code>countrycodes=it</code>) con fallback automatico su <strong>Photon</strong> per gestire errori di battitura. Supporta:</p>
         <ul>
           <li><strong>Via, corso, piazza e numero civico</strong> in tutti i comuni italiani</li>
-          <li><strong>CAP, frazioni e località</strong> con coordinate esatte passate a Waze</li>
+          <li><strong>CAP, frazioni e località</strong> con coordinate esatte passate a Google Maps</li>
           <li><strong>~180 comuni principali offline</strong> subito disponibili in 0 ms</li>
         </ul>
       </div>
@@ -2525,17 +2528,17 @@
          1. DATI PRECARICATI, 107 PROVINCE & DATABASE COMUNI OFFLINE
          ===================================================================== */
       const STORAGE_KEYS = {
-        vehicles: 'ecowaze_v2_vehicles',
-        selectedId: 'ecowaze_v2_selected_vehicle',
-        favs: 'ecowaze_v2_favs',
-        recents: 'ecowaze_v2_recents',
-        theme: 'ecowaze_v2_theme',
-        fuel: 'ecowaze_v2_fuel',
-        tollClass: 'ecowaze_v3_toll_class',
-        stats: 'ecowaze_v3_stats',
-        tollOverrides: 'ecowaze_v4_toll_overrides',
-        tireMode: 'ecowaze_v5_tire_mode',
-        tirePressure: 'ecowaze_v5_tire_pressure'
+        vehicles: 'ecomove_v2_vehicles',
+        selectedId: 'ecomove_v2_selected_vehicle',
+        favs: 'ecomove_v2_favs',
+        recents: 'ecomove_v2_recents',
+        theme: 'ecomove_v2_theme',
+        fuel: 'ecomove_v2_fuel',
+        tollClass: 'ecomove_v3_toll_class',
+        stats: 'ecomove_v3_stats',
+        tollOverrides: 'ecomove_v4_toll_overrides',
+        tireMode: 'ecomove_v5_tire_mode',
+        tirePressure: 'ecomove_v5_tire_pressure'
       };
 
       const DEFAULT_VEHICLES = [
@@ -3003,7 +3006,11 @@
          ===================================================================== */
       function safeGet(key, fallback) {
         try {
-          const raw = localStorage.getItem(key);
+          let raw = localStorage.getItem(key);
+          if(raw===null && key.startsWith('ecomove')){
+            raw=localStorage.getItem('ecowaze'+key.slice(7));
+            if(raw!==null)localStorage.setItem(key,raw);
+          }
           return raw ? JSON.parse(raw) : fallback;
         } catch (e) {
           return fallback;
@@ -3186,7 +3193,7 @@
         const root=document.documentElement;
         let theme=themeChoice==='auto'?festivalForDate(new Date()):themePresets[themeChoice]||null;
         if(themeChoice==='custom'){
-          const saved=safeGet('ecowaze-custom-theme-v1',{});
+          const saved=safeGet('ecomove-custom-theme-v1',{});
           const valid=c=>typeof c==='string' && /^#[0-9a-f]{6}$/i.test(c);
           theme={id:'custom',primary:valid(saved.primary)?saved.primary:'#0077b6',secondary:valid(saved.secondary)?saved.secondary:'#06b6d4'};
         }
@@ -3201,7 +3208,7 @@
         syncThemeColorMeta();
       }
       function initTheme() {
-        const saved=safeGet('ecowaze-theme-choice-v1',null);
+        const saved=safeGet('ecomove-theme-choice-v1',null);
         const legacy=safeGet(STORAGE_KEYS.theme,null);
         themeChoice=saved||(['light','dark'].includes(legacy)?legacy:'auto');
         applyThemeMode(themeChoice==='dark'?'dark':themeChoice==='light'?'light':
@@ -3211,7 +3218,7 @@
         const dialog=$('themeDialog'),select=$('themeChoice'),fields=$('customThemeFields');
         function sync(){fields.hidden=select.value!=='custom';}
         $('btnToggleTheme').addEventListener('click',()=>{
-          select.value=themeChoice;const colors=safeGet('ecowaze-custom-theme-v1',{primary:'#0077b6',secondary:'#06b6d4'});
+          select.value=themeChoice;const colors=safeGet('ecomove-custom-theme-v1',{primary:'#0077b6',secondary:'#06b6d4'});
           $('themePrimary').value=colors.primary||'#0077b6';$('themeSecondary').value=colors.secondary||'#06b6d4';
           sync();dialog.showModal();
         });
@@ -3219,8 +3226,8 @@
         $('themeCancel').addEventListener('click',()=>dialog.close());
         $('themeForm').addEventListener('submit',e=>{
           e.preventDefault();themeChoice=select.value;
-          safeSet('ecowaze-theme-choice-v1',themeChoice);
-          if(themeChoice==='custom')safeSet('ecowaze-custom-theme-v1',{primary:$('themePrimary').value,secondary:$('themeSecondary').value});
+          safeSet('ecomove-theme-choice-v1',themeChoice);
+          if(themeChoice==='custom')safeSet('ecomove-custom-theme-v1',{primary:$('themePrimary').value,secondary:$('themeSecondary').value});
           applyThemeMode(themeChoice==='dark'?'dark':themeChoice==='light'?'light':
             (themeChoice==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
           applyFestivalTheme();dialog.close();
@@ -3443,7 +3450,7 @@
       }
 
 
-      const PLACE_HISTORY_KEY = 'ecowaze-place-history-v1';
+      const PLACE_HISTORY_KEY = 'ecomove-place-history-v1';
       function placeHistory() {
         const saved=safeGet(PLACE_HISTORY_KEY,[]);
         return Array.isArray(saved) ? saved.filter(p=>p && typeof p.label==='string' && Number.isFinite(p.lat) && Number.isFinite(p.lon)).slice(0,20) : [];
@@ -3672,7 +3679,7 @@
         return { factor, deltaPct: (factor - 1) * 100, bar };
       }
 
-      // Estrae punti chiave reali nominati (strade/svincoli) lungo il percorso per navigazione guidata su Waze e Maps
+      // Estrae punti chiave reali nominati (strade/svincoli) lungo il percorso per navigazione guidata su Google Maps
       function extractRouteCheckpoints(rt, maxPts = 3) {
         const legs = (rt && rt.legs) || [];
         const steps = [];
@@ -4633,7 +4640,7 @@ function isItalianPlace(p) { return Boolean(p && Number.isFinite(p.lat) && Numbe
       }
 
       function saveTripDraft() {
-  safeSet('ecowaze-trip-draft-v1', {origin:state.origin, dest:state.dest, originText:$('originInput').value, destText:$('destInput').value});
+  safeSet('ecomove-trip-draft-v1', {origin:state.origin, dest:state.dest, originText:$('originInput').value, destText:$('destInput').value});
 }
 
 
@@ -4678,7 +4685,7 @@ function routeDetail(parsed) {
       }
       function bindMapsReference(card,parsed,r,key) {
         const form=card.querySelector('.maps-reference-form');if(!form||!parsed)return;
-        const id=mapsReferenceKey(parsed,r,key), storage='ecowaze-maps-references-v1';
+        const id=mapsReferenceKey(parsed,r,key), storage='ecomove-maps-references-v1';
         const km=form.elements.km,minutes=form.elements.minutes,output=card.querySelector('.maps-compare-output');
         const read=()=>{const v=safeGet(storage,[]);return Array.isArray(v)?v:[];};
         function show(ref){
@@ -5054,7 +5061,7 @@ function routeDetail(parsed) {
                 <div class="theme-actions"><button type="button" class="btn-soft clear-maps-reference">Cancella</button><button type="submit" class="btn-soft accent-outline">Salva confronto</button></div>
               </form><p class="maps-compare-output"></p>
             </details>
-            <div class="waze-limit-note">I riferimenti mostrano le tappe inviate a Google Maps. Il limite dipende dalla piattaforma e Maps può ricalcolare il percorso.</div>
+            <div class="maps-limit-note">I riferimenti mostrano le tappe inviate a Google Maps. Il limite dipende dalla piattaforma e Maps può ricalcolare il percorso.</div>
           `;
 
           bindMapsReference(card,parsedForMap,r,item.key);
@@ -5273,7 +5280,7 @@ function routeDetail(parsed) {
       function buildShareText(activeStrat) {
         const r = state.lastResult;
         const v = getActiveVehicle();
-        let t = `EcoWaze Italia — Stima viaggio\n`;
+        let t = `EcoMove — Stima viaggio\n`;
         t += `${r.origin.label} → ${r.dest.label}${state.roundTrip ? ' (A/R)' : ''}\n`;
         t += `Auto: ${v.name} (${state.fuelPrice.toFixed(3)} €/L)\n`;
         t += `Strategia: ${activeStrat.title}\n`;
@@ -5286,7 +5293,7 @@ function routeDetail(parsed) {
         const text = buildShareText(activeStrat);
         if (navigator.share) {
           try {
-            await navigator.share({ title: 'EcoWaze Italia', text });
+            await navigator.share({ title: 'EcoMove', text });
             return;
           } catch (e) {}
         }
@@ -5459,7 +5466,7 @@ function routeDetail(parsed) {
             saved: Number(savedStats.saved) || 0
           };
         }
-        const prefs=safeGet('ecowaze-trip-options-v1',{});
+        const prefs=safeGet('ecomove-trip-options-v1',{});
         state.passengers=Math.min(5,Math.max(1,Number(prefs.passengers)||1));
         state.roundTrip=Boolean(prefs.roundTrip);state.includeWear=Boolean(prefs.includeWear);
         $('toggleRoundTrip').checked=state.roundTrip;$('toggleWear').checked=state.includeWear;
@@ -5501,7 +5508,7 @@ function routeDetail(parsed) {
         state.dest = null;
         $('originInput').value = state.origin.label;
         $('destInput').value = '';
-        const draft = safeGet('ecowaze-trip-draft-v1', null);
+        const draft = safeGet('ecomove-trip-draft-v1', null);
         if (draft && typeof draft.originText === 'string' && typeof draft.destText === 'string') {
           state.origin = draft.origin || null; state.dest = draft.dest || null;
           $('originInput').value = draft.originText; $('destInput').value = draft.destText;
@@ -5586,19 +5593,19 @@ function routeDetail(parsed) {
         document.querySelectorAll('.seg-btn').forEach((b) => {
           b.addEventListener('click', () => {
             state.passengers = Number(b.dataset.pax);
-            safeSet('ecowaze-trip-options-v1',{passengers:state.passengers,roundTrip:state.roundTrip,includeWear:state.includeWear});
+            safeSet('ecomove-trip-options-v1',{passengers:state.passengers,roundTrip:state.roundTrip,includeWear:state.includeWear});
             document.querySelectorAll('.seg-btn').forEach((x) => x.classList.toggle('active', x === b));
             if (state.lastResult) renderResults();
           });
         });
         $('toggleRoundTrip').addEventListener('change', (e) => {
           state.roundTrip = e.target.checked;
-            safeSet('ecowaze-trip-options-v1',{passengers:state.passengers,roundTrip:state.roundTrip,includeWear:state.includeWear});
+            safeSet('ecomove-trip-options-v1',{passengers:state.passengers,roundTrip:state.roundTrip,includeWear:state.includeWear});
           if (state.lastResult) renderResults();
         });
         $('toggleWear').addEventListener('change', (e) => {
           state.includeWear = e.target.checked;
-            safeSet('ecowaze-trip-options-v1',{passengers:state.passengers,roundTrip:state.roundTrip,includeWear:state.includeWear});
+            safeSet('ecomove-trip-options-v1',{passengers:state.passengers,roundTrip:state.roundTrip,includeWear:state.includeWear});
           if (state.lastResult) renderResults();
         });
 
