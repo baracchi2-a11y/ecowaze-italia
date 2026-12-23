@@ -1,8 +1,14 @@
 # EcoMove
 
-**Versione corrente · 18 — Identità EcoMove**
+**Versione corrente · 19 — Copertina Home**
 
 PWA per confrontare percorsi, consumi e costi di viaggio in Italia.
+
+## Novità della versione 19
+
+- Copertine EcoMove dedicate alla schermata Home, con icone per iPhone, Android e PWA.
+- Immagine di anteprima per i collegamenti condivisi.
+- I vecchi segnalibri possono conservare l’icona in cache. Dopo la pubblicazione, rimuovi il vecchio collegamento dalla Home e aggiungilo di nuovo dal browser.
 
 ## Novità della versione 18
 
@@ -21,6 +27,8 @@ PWA per confrontare percorsi, consumi e costi di viaggio in Italia.
 
 ## Archivio aggiornamenti
 
+- [19 · Copertina Home](aggiornamenti/v19-copertina-home/VERSIONE.md) · 2026-12-23 · Icone Home e anteprima.
+
 - [18 · Identità EcoMove](aggiornamenti/v18-identita-ecomove/VERSIONE.md) · 2026-12-23 · Nuovo nome e logo.
 
 - [17 · Percorsi e temi personalizzati](aggiornamenti/v17-precisione-temi/VERSIONE.md) · 2026-12-23 · Controlli dei percorsi, cronologia e temi.
@@ -38,7 +46,7 @@ Ogni cartella contiene il codice della versione, la descrizione delle modifiche 
 
 ## Avvio
 
-Servi la cartella tramite HTTPS o localhost. Per GitHub Pages pubblica la radice del repository. Il service worker usa la cache v18.
+Servi la cartella tramite HTTPS o localhost. Per GitHub Pages pubblica la radice del repository. Il service worker usa la cache v19.
 
 ## Limiti dei dati
 

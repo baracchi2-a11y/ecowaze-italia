@@ -1,5 +1,5 @@
 /* EcoMove — Service Worker */
-const APP_CACHE = 'ecomove-app-v18';
+const APP_CACHE = 'ecomove-app-v19';
 const API_CACHE = 'ecomove-api-v1';
 
 const APP_SHELL = [
@@ -7,6 +7,13 @@ const APP_SHELL = [
   './index.html',
   './manifest.json',
   './icons/favicon-64.png',
+  './icons/home-ecomove-64.png',
+  './icons/home-ecomove-180.png',
+  './icons/home-ecomove-192.png',
+  './icons/home-ecomove-512.png',
+  './icons/home-ecomove-maskable-192.png',
+  './icons/home-ecomove-maskable-512.png',
+  './icons/ecomove-cover.png',
   './icons/ecomove-logo.png',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
