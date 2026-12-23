@@ -2157,12 +2157,24 @@
       .btn-primary::after { display: none; }
     }
   </style>
-<style>.trip-region,.google-planner{display:grid;gap:8px;margin:12px 0}.trip-region select,.leg-select{width:100%;padding:11px;border:1px solid #8797aa;border-radius:10px;background:var(--card,#fff);color:#182b40;font:inherit}.trip-region small,.google-planner small{font-size:.8rem;opacity:.85}.google-planner{padding:14px;border:1px solid #83a9bf;border-radius:16px;background:rgba(70,150,190,.09)}.google-planner h4,.google-planner p{margin:0}.google-planner label{display:grid;gap:5px}.leg-actions{display:flex;gap:6px;flex-wrap:wrap}.leg-actions button,.leg-open{padding:10px;border-radius:9px;border:1px solid #7595a9;font:inherit}.leg-open{background:#086bb3;color:white;text-decoration:none;flex:1;text-align:center}.leg-actions button:disabled{opacity:.45}.leg-progress{height:6px;background:#a6bac5;border-radius:5px;overflow:hidden}.leg-progress span{display:block;width:25%;height:100%;background:#1684c2;transition:width .2s}@media(prefers-color-scheme:dark){.trip-region select,.leg-select{background:#203145;color:#fff}}</style><style>.leg-preview{width:100%;max-height:190px;background:rgba(110,150,170,.10);border-radius:12px}.preview-leg{fill:none;stroke:#849bab;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.preview-leg.active{stroke:#087cce;stroke-width:5}.leg-preview circle{fill:#fff;stroke:#496a82;stroke-width:1.5}</style><style>.plan-body{display:grid;gap:8px}.export-kml{padding:10px;border:1px solid #7595a9;border-radius:9px;font:inherit;cursor:pointer}.leg-coords{font-variant-numeric:tabular-nums;font-size:.85rem}.google-planner details{font-size:.85rem}</style><style>.route-instructions{max-height:260px;overflow:auto;padding-left:22px}.route-instructions li{padding:5px 0}.route-instructions small{white-space:nowrap}</style><style>.ac-history-head{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;font-size:.8rem;opacity:.9}.clear-place-history{border:0;background:transparent;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}</style></head>
+<style>.ac-history-head{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;font-size:.8rem;opacity:.9}.clear-place-history{border:0;background:transparent;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}</style>
+<style>
+  .festival-badge{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;font-size:19px;
+    color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-border)}
+  .festival-badge[hidden]{display:none!important}
+  html[data-festival]{--accent:var(--fest-primary)!important;--accent-2:var(--fest-secondary)!important;
+    --accent-soft:color-mix(in srgb,var(--fest-primary) 13%,transparent)!important;
+    --accent-border:color-mix(in srgb,var(--fest-primary) 38%,transparent)!important}
+  html[data-festival] .festival-badge{box-shadow:0 0 0 3px var(--accent-soft)}
+  html[data-theme="dark"][data-festival] .festival-badge{color:#fff}
+</style>
+</head>
 <body>
   <div class="app-shell">
     <!-- 1. HEADER -->
     <header class="app-header">
       <div class="header-actions">
+        <span id="festivalBadge" class="festival-badge" role="img" hidden></span>
         <button id="btnOpenInfo" class="icon-btn" type="button" aria-label="Info e come calcoliamo i dati">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"/>
@@ -2200,7 +2212,7 @@
     <!-- 3. TRIP PLANNER (overflow: visible) -->
     <section class="card planner-card" aria-label="Pianificatore percorso">
       <!-- Partenza -->
-      <div class="trip-region"><label for="regionHint">Regione per la ricerca</label><select id="regionHint"><option value="">Tutta Italia</option><option>Abruzzo</option><option>Basilicata</option><option>Calabria</option><option>Campania</option><option>Emilia-Romagna</option><option>Friuli-Venezia Giulia</option><option>Lazio</option><option>Liguria</option><option>Lombardia</option><option>Marche</option><option>Molise</option><option>Piemonte</option><option>Puglia</option><option>Sardegna</option><option>Sicilia</option><option>Toscana</option><option>Trentino-Alto Adige</option><option>Umbria</option><option>Valle d’Aosta</option><option>Veneto</option></select><small>Facoltativa. Puoi viaggiare anche tra regioni diverse.</small></div><div id="originWrap" class="input-wrap">
+      <div id="originWrap" class="input-wrap">
         <label class="input-label" for="originInput">Partenza</label>
         <div class="field-box">
           <span class="dot-origin" aria-hidden="true"></span>
@@ -3111,6 +3123,61 @@
       /* =====================================================================
          4. TEMA CHIARO/SCURO & TEMA DINAMICO BRAND VEICOLO
          ===================================================================== */
+
+      function easterDate(year) {
+        const a=year%19,b=Math.floor(year/100),c=year%100,d=Math.floor(b/4),e=b%4;
+        const f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30;
+        const i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451);
+        const n=h+l-7*m+114;
+        return new Date(year,Math.floor(n/31)-1,n%31+1,12);
+      }
+      function festivalForDate(date) {
+        const year=date.getFullYear(),month=date.getMonth()+1,day=date.getDate();
+        const key=d=>String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+        const themes={
+          newyear:['Capodanno','✨','#79540B','#B17A13'],
+          epiphany:['Epifania','⭐','#76528B','#A46DA5'],
+          valentine:['San Valentino','♥','#B32952','#DE6585'],
+          carnival:['Carnevale','🎭','#7145A2','#A25FC2'],
+          women:['Festa della donna','🌼','#88620B','#B48316'],
+          father:['Festa del papà','✦','#285E9C','#5389BE'],
+          easter:['Pasqua','🌷','#7153A0','#9A6DB4'],
+          mother:['Festa della mamma','🌸','#A53864','#C86287'],
+          liberation:['25 aprile','🌿','#297548','#489760'],
+          labour:['Festa dei lavoratori','🌹','#A43739','#C55D53'],
+          republic:['Festa della Repubblica','🇮🇹','#247344','#B4393B'],
+          ferragosto:['Ferragosto','☀','#99600C','#BE821C'],
+          halloween:['Halloween','🎃','#9C5012','#C6751C'],
+          remembrance:['Commemorazione','🕯','#625B70','#82778B'],
+          immaculate:['Immacolata','✧','#35629A','#638FC0'],
+          christmas:['Natale','❄','#A12636','#277447']
+        };
+        let id=null;
+        const fixed={'01-01':'newyear','01-06':'epiphany','02-14':'valentine','03-08':'women','03-19':'father',
+          '04-25':'liberation','05-01':'labour','06-02':'republic','08-15':'ferragosto',
+          '10-31':'halloween','11-01':'remembrance','11-02':'remembrance','12-08':'immaculate','12-31':'newyear'};
+        id=fixed[key(date)]||null;
+        const easter=easterDate(year);
+        const shifted=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n,12);
+        if(!id && [key(easter),key(shifted(easter,1))].includes(key(date)))id='easter';
+        if(!id && key(shifted(easter,-47))===key(date))id='carnival';
+        if(!id && month===5 && date.getDay()===0 && day>=8 && day<=14)id='mother';
+        if(!id && month===12 && day>=20 && day<=30)id='christmas';
+        return id ? {id,label:themes[id][0],icon:themes[id][1],primary:themes[id][2],secondary:themes[id][3]} : null;
+      }
+      function applyFestivalTheme() {
+        const theme=festivalForDate(new Date()),root=document.documentElement,badge=$('festivalBadge');
+        if(!badge)return;
+        if(!theme){
+          root.removeAttribute('data-festival');root.style.removeProperty('--fest-primary');root.style.removeProperty('--fest-secondary');
+          badge.hidden=true;syncThemeColorMeta();return;
+        }
+        root.setAttribute('data-festival',theme.id);
+        root.style.setProperty('--fest-primary',theme.primary);root.style.setProperty('--fest-secondary',theme.secondary);
+        badge.textContent=theme.icon;badge.title=theme.label;badge.setAttribute('aria-label',theme.label);badge.hidden=false;
+        syncThemeColorMeta();
+      }
+
       function initTheme() {
         const saved = safeGet(STORAGE_KEYS.theme, null);
         const dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -3121,7 +3188,7 @@
         const meta = document.querySelector('meta[name="theme-color"]');
         if (!meta) return;
         const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        const accent = document.documentElement.style.getPropertyValue('--accent').trim();
+        const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
         meta.setAttribute('content', isDark ? '#000000' : (accent || '#0077B6'));
       }
 
@@ -3304,8 +3371,7 @@
       }
 
       async function fetchItalianPlaces(query, limit, signal) {
-        const hint = $('regionHint')?.value || '';
-        if (hint && !query.toLowerCase().includes(hint.toLowerCase())) query += ', ' + hint;
+
         const results = [];
         const seen = new Set();
         const pushUnique = (item) => {
@@ -4454,8 +4520,6 @@ function saveTripDraft() {
   safeSet('ecowaze-trip-draft-v1', {origin:state.origin, dest:state.dest, originText:$('originInput').value, destText:$('destInput').value});
 }
 
-const routePlans = new Map();
-let routePlanSerial = 0;
 function makeMapLeg(g, indices, distance, avoidTolls, avoidHighways) {
   const coord=i=>g[i][1].toFixed(6)+','+g[i][0].toFixed(6);
   const a=indices[0], b=indices[indices.length-1], via=indices.slice(1,-1).map(coord);
@@ -4516,63 +4580,6 @@ function planGoogleLegs(parsed, avoidTolls, avoidHighways, mode='single') {
     legs.push(makeMapLeg(g,part,d,avoidTolls,avoidHighways));
   }
   return legs;
-}
-function drawLegPreview(parsed,legs) {
-  const g=parsed.geometry; let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
-  for(const p of g){minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1]);}
-  const cos=Math.cos((minY+maxY)*Math.PI/360),w=Math.max(.00001,(maxX-minX)*cos),ht=Math.max(.00001,maxY-minY);
-  const scale=Math.min(276/w,126/ht),ox=(300-w*scale)/2,oy=(150-ht*scale)/2;
-  const xy=p=>[(ox+(p[0]-minX)*cos*scale).toFixed(1),(150-oy-(p[1]-minY)*scale).toFixed(1)].join(',');
-  const lines=legs.map((l,i)=>'<polyline data-leg="'+i+'" class="preview-leg '+(i===0?'active':'')+'" points="'+g.slice(l.startIndex,l.endIndex+1).map(xy).join(' ')+'" />').join('');
-  return '<svg class="leg-preview" role="img" aria-label="Schema della traccia" viewBox="0 0 300 150">'+lines+'</svg>';
-}
-function plannerBody(id, mode) {
-  const entry=routePlans.get(id);if(!entry)return '';
-  const legs=planGoogleLegs(entry.parsed,entry.item.avoidTolls,entry.item.avoidFreeways,mode);
-  entry.legs=legs;entry.mode=mode;if(!legs.length)return '';
-  const opts=legs.map((l,i)=>'<option value="'+i+'">Tratto '+(i+1)+' · '+l.from.toFixed(1)+'–'+l.to.toFixed(1)+' km</option>').join('');
-  return drawLegPreview(entry.parsed,legs)+'<label>Tratto del viaggio<select class="leg-select" '+(legs.length===1?'disabled':'')+'>'+opts+'</select></label>'+
-  '<div class="leg-actions"><button type="button" class="leg-prev" disabled>‹ Indietro</button><a class="leg-open" target="_blank" rel="noopener noreferrer" href="'+esc(legs[0].url)+'">Apri su Google Maps ↗</a><button type="button" class="leg-next" '+(legs.length===1?'disabled':'')+'>Avanti ›</button></div>'+
-  '<small class="leg-status"></small><details><summary>Coordinate delle tappe selezionate</summary><ol class="leg-coords"></ol></details>';
-}
-function renderGooglePlanner(parsed,item) {
-  if(!parsed || !Array.isArray(parsed.geometry)||parsed.geometry.length<2)return '';
-  const id=String(++routePlanSerial);routePlans.set(id,{parsed,item});
-  return '<section class="google-planner" data-plan="'+id+'" aria-label="Navigazione Google Maps"><h4>🗺️ Navigazione Google Maps</h4>'+
-  '<label>Modalità<select class="plan-mode"><option value="single">Link unico · fino a 9 tappe</option><option value="desktop">Tratti dettagliati · fino a 9 tappe</option><option value="mobile">Tratti mobili · fino a 3 tappe</option></select></label>'+
-  '<div class="plan-body">'+plannerBody(id,'single')+'</div><button type="button" class="export-kml">Scarica traccia completa (.kml)</button><a href="https://www.google.com/mymaps" target="_blank" rel="noopener noreferrer">Apri Google My Maps per importare il KML ↗</a>'+
-  '<small>Google Maps supporta fino a 9 tappe su alcune piattaforme e 3 nei browser mobili. Alcuni prodotti ignorano le tappe. Per viaggi lunghi scegli i tratti mobili o dettagliati. Google può ricalcolare tra le tappe.</small></section>';
-}
-function updatePlanner(box,i) {
-  const entry=routePlans.get(box.dataset.plan);if(!entry || !entry.legs.length)return;
-  i=Math.max(0,Math.min(entry.legs.length-1,i));
-  const l=entry.legs[i], sel=box.querySelector('.leg-select');sel.selectedIndex=i;
-  box.querySelector('.leg-open').href=l.url;
-  box.querySelector('.leg-prev').disabled=i===0;box.querySelector('.leg-next').disabled=i===entry.legs.length-1;
-  box.querySelector('.leg-status').textContent='Tratto '+(i+1)+' di '+entry.legs.length+' · '+l.points.length+' tappe intermedie';
-  const list=box.querySelector('.leg-coords');list.replaceChildren();
-  for(const p of l.points){const li=document.createElement('li');li.textContent=p;list.appendChild(li);}
-  box.querySelectorAll('.preview-leg').forEach((line,j)=>line.classList.toggle('active',i===j));
-}
-function downloadRouteKml(entry) {
-  const coords=entry.parsed.geometry.map(p=>p[0]+','+p[1]+',0').join(' ');
-  const names=(entry.parsed.roadNames||[]).join(' → ');
-  const xml='<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark><name>EcoWaze - traccia calcolata</name><description>'+esc(names)+'</description><Style><LineStyle><color>ffce7c08</color><width>4</width></LineStyle></Style><LineString><tessellate>1</tessellate><coordinates>'+coords+'</coordinates></LineString></Placemark></Document></kml>';
-  const url=URL.createObjectURL(new Blob([xml],{type:'application/vnd.google-earth.kml+xml'}));
-  const a=document.createElement('a');a.href=url;a.download='EcoWaze-traccia.kml';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-}
-function installPlannerEvents() {
-  document.addEventListener('change',e=>{
-    if(e.target.matches('.plan-mode')){
-      const box=e.target.closest('.google-planner');box.querySelector('.plan-body').innerHTML=plannerBody(box.dataset.plan,e.target.value);updatePlanner(box,0);
-    }else if(e.target.matches('.leg-select'))updatePlanner(e.target.closest('.google-planner'),e.target.selectedIndex);
-  });
-  document.addEventListener('click',e=>{
-    const btn=e.target.closest('.leg-prev,.leg-next,.export-kml');if(!btn)return;
-    const box=btn.closest('.google-planner'),entry=routePlans.get(box.dataset.plan);if(!entry)return;
-    if(btn.matches('.export-kml')){downloadRouteKml(entry);return;}
-    const sel=box.querySelector('.leg-select');updatePlanner(box,sel.selectedIndex+(btn.matches('.leg-next')?1:-1));
-  });
 }
 function routeDetail(parsed) {
   if (!parsed || !Array.isArray(parsed.geometry) || parsed.geometry.length < 2) return '';
@@ -4671,7 +4678,7 @@ function routeDetail(parsed) {
       }
 
       function renderResults() {
-        routePlans.clear();
+
         const r = state.lastResult;
         if (!r) return;
         const v = getActiveVehicle();
@@ -4893,11 +4900,13 @@ function routeDetail(parsed) {
             estimated: { cls: 'estimated', txt: 'Pedaggio stimato su tratte chiuse (tariffe 2026)' }
           };
           const vBadge = verifMap[item.tollStatus] || verifMap.estimated;
+          const parsedForMap = item.key === 'hw' ? r.parsedHw : item.key === 'mixed' ? r.parsedAlt : r.parsedFree;
+          const mapPlan = planGoogleLegs(parsedForMap,item.avoidTolls,item.avoidFreeways,'single')[0];
           const cps = Array.isArray(item.checkpoints) ? item.checkpoints : [];
           const pointsBoxHtml = `
             <div class="route-points-box">
               <div class="route-points-head">
-                <span>Tappe intermedie del percorso (${cps.length})</span>
+                <span>Riferimenti del percorso (${cps.length})</span>
                 <div class="route-points-actions">
                   ${cps.length ? `<button type="button" class="btn-mini-pill btn-copy-pts">Copia punti</button>` : ''}
                   <button type="button" class="btn-mini-pill primary btn-save-route">Salva</button>
@@ -4930,13 +4939,11 @@ function routeDetail(parsed) {
               <div><span class="stat-k">Distanza &amp; Tempo</span><span class="stat-v">${item.c.km.toFixed(1)} km · ${fmtMin(item.c.min)}</span></div>
             </div>
             <p class="strat-note">${esc(item.desc)} (${item.c.liters.toFixed(1)} L · ${item.c.kmL.toFixed(1)} km/L${state.tireMode === 'custom' ? ` · ${item.c.tireBar.toFixed(1)} bar` : ''})</p>
-            ${renderGooglePlanner(item.key === 'hw' ? r.parsedHw : item.key === 'mixed' ? r.parsedAlt : r.parsedFree, item)}
-              ${routeDetail(item.key === 'hw' ? r.parsedHw : item.key === 'mixed' ? r.parsedAlt : r.parsedFree)}
-              ${pointsBoxHtml}
+            ${pointsBoxHtml}
             <div class="nav-actions-row">
-
+              <a class="btn-gmaps-full" href="${esc(mapPlan?.url || buildGoogleMapsUrl(r.origin,r.dest,item.navWaypoints,item.avoidTolls))}" target="_blank" rel="noopener noreferrer">Apri in Google Maps</a>
             </div>
-            <div class="waze-limit-note">Google Maps può ricalcolare il percorso tra le tappe. La traccia analizzata resta disponibile in EcoWaze.</div>
+            <div class="waze-limit-note">Google Maps riceve automaticamente fino a 9 tappe, secondo la piattaforma. Può ricalcolare tra le tappe.</div>
           `;
 
           if (shouldAnimate) {
@@ -4971,8 +4978,7 @@ function routeDetail(parsed) {
           }
 
           container.appendChild(card);
-          const plannerBox=card.querySelector('.google-planner');
-          if(plannerBox) updatePlanner(plannerBox,0);
+
         });
 
         // Carpooling display
@@ -5314,8 +5320,9 @@ function routeDetail(parsed) {
          9. INIZIALIZZAZIONE & EVENT LISTENERS
          ===================================================================== */
       function init() {
-        installPlannerEvents();
         initTheme();
+        applyFestivalTheme();
+        setInterval(applyFestivalTheme, 60000);
         const savedV = safeGet(STORAGE_KEYS.vehicles, null);
         state.vehicles = Array.isArray(savedV) && savedV.length ? savedV : JSON.parse(JSON.stringify(DEFAULT_VEHICLES));
         const selId = safeGet(STORAGE_KEYS.selectedId, null);
@@ -5382,9 +5389,6 @@ function routeDetail(parsed) {
           $('originInput').value = draft.originText; $('destInput').value = draft.destText;
         }
 
-        const regionHint = $('regionHint');
-        regionHint.value = safeGet('ecowaze-region-hint', '') || '';
-        regionHint.addEventListener('change', () => safeSet('ecowaze-region-hint', regionHint.value));
         renderVehicles();
         setupAutocomplete('originInput', 'originWrap', 'originDropdown', 'btnClearOrigin', 'origin');
         setupAutocomplete('destInput', 'destWrap', 'destDropdown', 'btnClearDest', 'dest');
