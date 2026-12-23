@@ -1,17 +1,20 @@
 # EcoWaze Italia
 
-**Versione corrente · 15 — Festività**
+**Versione corrente · 16 — Tappe affidabili**
 
 PWA per confrontare percorsi, consumi e costi di viaggio in Italia.
 
-## Novità della versione 15
+## Novità della versione 16
 
-- Layout essenziale ripristinato. La ricerca regionale e il menu dei tratti sono stati rimossi.
-- Google Maps riceve automaticamente fino a 9 tappe selezionate dalla traccia. La disponibilità dipende dalla piattaforma e il percorso può essere ricalcolato.
-- Temi festivi automatici con colori e piccoli simboli per Natale, San Valentino e le ricorrenze italiane principali.
-- Nessun pulsante Waze. Restano la cronologia locale e i calcoli economici.
+- Decorazione natalizia con albero e neve sul pulsante di calcolo.
+- Riferimenti del percorso richiudibili, nascosti all’apertura.
+- Dettagli dei pedaggi disponibili tramite Info pedaggio.
+- Google Maps riceve tappe selezionate con maggiore prudenza. Per tragitti brevi o punti ambigui viene preferito il collegamento diretto.
+- Esclusione delle rampe e dei tratti autostradali dalla selezione delle tappe Valhalla. Google Maps può comunque ricalcolare il percorso.
 
 ## Archivio aggiornamenti
+
+- [16 · Tappe affidabili](aggiornamenti/v16-riferimenti-tappe/VERSIONE.md) · 2026-12-23 · Dettagli richiudibili e selezione delle tappe.
 
 - [10 · Base](aggiornamenti/v10-base/VERSIONE.md) · 2026-12-22 · Versione di partenza del repository.
 - [11 · Piemonte](aggiornamenti/v11-piemonte/VERSIONE.md) · 2026-12-22 · Prima revisione del motore viaggio.
@@ -24,7 +27,7 @@ Ogni cartella contiene il codice della versione, la descrizione delle modifiche 
 
 ## Avvio
 
-Servi la cartella tramite HTTPS o localhost. Per GitHub Pages pubblica la radice del repository. Il service worker usa la cache v15.
+Servi la cartella tramite HTTPS o localhost. Per GitHub Pages pubblica la radice del repository. Il service worker usa la cache v16.
 
 ## Limiti dei dati
 
