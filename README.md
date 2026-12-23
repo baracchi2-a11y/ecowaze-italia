@@ -1,18 +1,20 @@
 # EcoWaze Italia
 
-**Versione corrente · 16 — Tappe affidabili**
+**Versione corrente · 17 — Percorsi e temi personalizzati**
 
 PWA per confrontare percorsi, consumi e costi di viaggio in Italia.
 
-## Novità della versione 16
+## Novità della versione 17
 
-- Decorazione natalizia con albero e neve sul pulsante di calcolo.
-- Riferimenti del percorso richiudibili, nascosti all’apertura.
-- Dettagli dei pedaggi disponibili tramite Info pedaggio.
-- Google Maps riceve tappe selezionate con maggiore prudenza. Per tragitti brevi o punti ambigui viene preferito il collegamento diretto.
-- Esclusione delle rampe e dei tratti autostradali dalla selezione delle tappe Valhalla. Google Maps può comunque ricalcolare il percorso.
+- Controlli di coerenza su geometria, distanza, durata ed estremi dei percorsi. Se disponibili, preferenza per una tratta con pedaggio plausibile.
+- Tappe Google Maps selezionate sui tratti che distinguono le alternative, lontano da svincoli e ritorni ravvicinati. Un solo punto autostradale come ultima possibilità, in un tratto lungo e con pedaggio. Maps può ricalcolare il percorso.
+- Confronto facoltativo con chilometri e minuti inseriti da Google Maps. I dati restano sul dispositivo e non modificano le stime.
+- Andata e ritorno sopra il calcolo, con usura, carpooling e pressione pneumatici in Approfondimento dati.
+- Percorsi recenti al posto degli esempi predefiniti. Un unico menu per tema automatico, chiaro, scuro, festività, colori predefiniti e personalizzati.
 
 ## Archivio aggiornamenti
+
+- [17 · Percorsi e temi personalizzati](aggiornamenti/v17-precisione-temi/VERSIONE.md) · 2026-12-23 · Controlli dei percorsi, cronologia e temi.
 
 - [16 · Tappe affidabili](aggiornamenti/v16-riferimenti-tappe/VERSIONE.md) · 2026-12-23 · Dettagli richiudibili e selezione delle tappe.
 
@@ -27,11 +29,13 @@ Ogni cartella contiene il codice della versione, la descrizione delle modifiche 
 
 ## Avvio
 
-Servi la cartella tramite HTTPS o localhost. Per GitHub Pages pubblica la radice del repository. Il service worker usa la cache v16.
+Servi la cartella tramite HTTPS o localhost. Per GitHub Pages pubblica la radice del repository. Il service worker usa la cache v17.
 
 ## Limiti dei dati
 
 Le distanze e le durate provengono dai servizi di routing disponibili. I pedaggi restano stime basate sulle regole esistenti. I servizi pubblici richiedono verifica di disponibilità e condizioni prima dell’uso in produzione.
+
+Google Maps non restituisce i dati di navigazione attraverso i normali link. Per un’integrazione automatica occorre un progetto Google Maps Platform con Routes API, credenziali e fatturazione configurate. Il confronto manuale funziona senza queste credenziali. Il tempo di andata e ritorno è una stima del doppio dell’andata.
 
 ## Aggiornamenti futuri
 

@@ -2168,7 +2168,19 @@
   html[data-festival] .festival-badge{box-shadow:0 0 0 3px var(--accent-soft)}
   html[data-theme="dark"][data-festival] .festival-badge{color:#fff}
 </style>
-<style>.compact-references{flex-direction:row;align-items:flex-start;justify-content:space-between}.compact-references details{flex:1;min-width:0}.compact-references summary,.toll-info summary{cursor:pointer;font-size:11px;font-weight:700;color:var(--text-2)}.compact-references .route-points-list{margin:8px 0}.toll-info{margin-top:5px}.toll-info p{font-size:11px;color:var(--text-2);margin:5px 0}.calc-christmas-art{display:none;pointer-events:none;position:absolute;right:9px;top:50%;transform:translateY(-50%);width:43px;height:34px}html[data-festival="christmas"] #btnCalculate .calc-christmas-art{display:block}html[data-festival="christmas"] #btnCalculate{padding-inline:48px}@media(max-width:350px){.calc-christmas-art{width:30px;right:5px}html[data-festival="christmas"] #btnCalculate{padding-inline:34px}}</style></head>
+<style>.compact-references{flex-direction:row;align-items:flex-start;justify-content:space-between}.compact-references details{flex:1;min-width:0}.compact-references summary,.toll-info summary{cursor:pointer;font-size:11px;font-weight:700;color:var(--text-2)}.compact-references .route-points-list{margin:8px 0}.toll-info{margin-top:5px}.toll-info p{font-size:11px;color:var(--text-2);margin:5px 0}.calc-christmas-art{display:none;pointer-events:none;position:absolute;right:9px;top:50%;transform:translateY(-50%);width:43px;height:34px}html[data-festival="christmas"] #btnCalculate .calc-christmas-art{display:block}html[data-festival="christmas"] #btnCalculate{padding-inline:48px}@media(max-width:350px){.calc-christmas-art{width:30px;right:5px}html[data-festival="christmas"] #btnCalculate{padding-inline:34px}}</style><style>
+.calc-festival-icon{position:absolute;right:13px;font-size:23px;pointer-events:none}.calc-festival-icon[hidden]{display:none!important}
+.trip-advanced{margin:8px 0 12px;border:1px solid var(--border);background:var(--surface-2);border-radius:12px;padding:10px 12px}
+.trip-advanced>summary,.maps-compare>summary{cursor:pointer;font-size:13px;font-weight:750;color:var(--text-2)}
+.trip-advanced .tire-row{margin-top:10px}.trip-advanced .toggles-row{margin-top:10px}
+.roundtrip-top{margin:9px 0}.recent-empty{font-size:12px;color:var(--text-3);padding:8px 2px}
+.theme-dialog{width:min(360px,calc(100% - 28px));border:1px solid var(--border-strong);border-radius:18px;background:var(--surface);color:var(--text);padding:20px;box-shadow:var(--shadow-lg)}
+.theme-dialog::backdrop{background:rgba(0,0,0,.45)}.theme-dialog form,.theme-dialog #customThemeFields{display:grid;gap:12px}
+.theme-dialog [hidden]{display:none!important}.theme-dialog h2{margin:0;font-size:19px}.theme-dialog label{font-size:13px;font-weight:700}
+.theme-dialog input[type=color]{width:48px;height:32px;vertical-align:middle;border:0;background:transparent}
+.theme-actions{display:flex;justify-content:flex-end;gap:8px}.maps-compare{margin:8px 0}.maps-compare form{display:grid;gap:8px;margin:8px 0}.maps-compare input{width:100%;padding:8px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--text)}
+.maps-compare-output{font-size:12px;color:var(--text-2)}.maps-compare-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+</style></head>
 <body>
   <div class="app-shell">
     <!-- 1. HEADER -->
@@ -2188,7 +2200,7 @@
           </svg>
           <span id="favDot" class="fav-dot"></span>
         </button>
-        <button id="btnToggleTheme" class="icon-btn" type="button" aria-label="Cambia tema chiaro o scuro">
+        <button id="btnToggleTheme" class="icon-btn" type="button" aria-label="Scegli il tema" title="Scegli il tema">
           <svg id="themeIcon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
           </svg>
@@ -2257,38 +2269,26 @@
             <span class="fuel-unit">€/L</span>
           </div>
         </div>
-        <div class="tire-row" aria-label="Pressione pneumatici">
-          <div class="tire-top">
-            <div>
-              <div class="fuel-label-title">Pressione pneumatici</div>
-              <div id="tireImpactHint" class="fuel-label-sub">Standard (2,3 bar · nessuna variazione)</div>
-            </div>
-          </div>
-          <div class="tire-pills" role="group" aria-label="Modalità pressione pneumatici">
-            <button id="btnTireStandard" class="class-pill active" type="button">Standard (2,3 bar)</button>
-            <button id="btnTireCustom" class="class-pill" type="button">Personalizzata</button>
-          </div>
-          <div id="tireCustomBox" class="tire-custom-box">
-            <input id="tirePressureSlider" class="tire-slider" type="range" min="1.4" max="3.0" step="0.1" value="2.3" aria-label="Pressione pneumatici in bar" />
-            <span id="tirePressureVal" class="tire-bar-val tabular">2,3 bar</span>
-          </div>
-        </div>
       </div>
+
+      <div class="roundtrip-top toggles-row"><label class="toggle-item"><span class="toggle-text">Andata e ritorno (stima ×2)</span><input id="toggleRoundTrip" class="sr-only" type="checkbox"/><span class="switch"></span></label></div>
+      <details class="trip-advanced"><summary>Approfondimento dati</summary>
+        <div class="tire-row" aria-label="Pressione pneumatici">
+          <div class="tire-top"><div><div class="fuel-label-title">Pressione pneumatici</div><div id="tireImpactHint" class="fuel-label-sub">Standard</div></div></div>
+          <div class="tire-pills" role="group" aria-label="Modalità pressione pneumatici"><button id="btnTireStandard" class="class-pill active" type="button">Standard (2,3 bar)</button><button id="btnTireCustom" class="class-pill" type="button">Personalizzata</button></div>
+          <div id="tireCustomBox" class="tire-custom-box"><input id="tirePressureSlider" class="tire-slider" type="range" min="1.4" max="3.0" step="0.1" value="2.3" aria-label="Pressione pneumatici in bar"/><span id="tirePressureVal" class="tire-bar-val tabular">2,3 bar</span></div>
+        </div>
+        <div class="pax-row"><div><strong>Divisore carpooling</strong><div id="paxSub" class="fuel-label-sub">Quota per persona</div></div><div id="paxPrice" class="pax-price tabular">—</div></div>
+        <div class="segmented" role="group" aria-label="Numero passeggeri"><button class="seg-btn active" type="button" data-pax="1">1</button><button class="seg-btn " type="button" data-pax="2">2</button><button class="seg-btn " type="button" data-pax="3">3</button><button class="seg-btn " type="button" data-pax="4">4</button><button class="seg-btn " type="button" data-pax="5">5</button></div>
+        <div class="toggles-row"><label class="toggle-item"><span class="toggle-text">Includi usura (0,08 €/km)</span><input id="toggleWear" class="sr-only" type="checkbox"/><span class="switch"></span></label></div>
+      </details>
 
       <!-- Bottone Calcola -->
       <button id="btnCalculate" class="btn-primary" type="button">
-        <span id="calcLabel">Calcola percorso e pedaggi</span><svg class="calc-christmas-art" aria-hidden="true" viewBox="0 0 64 44" fill="none"><path d="M37 3 26 19h6l-9 12h28l-9-12h6L37 3Z" fill="#d6f5e4" stroke="#fff" stroke-width="1.3"/><path d="M37 31v8M17 7v12m-5-9 10 6m0-6-10 6M55 3v10m-4-8 8 6m0-6-8 6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M24 39h28" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>
+        <span id="calcLabel">Calcola percorso e pedaggi</span><span id="calcFestivalIcon" class="calc-festival-icon" aria-hidden="true" hidden></span><svg class="calc-christmas-art" aria-hidden="true" viewBox="0 0 64 44" fill="none"><path d="M37 3 26 19h6l-9 12h28l-9-12h6L37 3Z" fill="#d6f5e4" stroke="#fff" stroke-width="1.3"/><path d="M37 31v8M17 7v12m-5-9 10 6m0-6-10 6M55 3v10m-4-8 8 6m0-6-8 6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M24 39h28" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>
       </button>
 
-      <!-- Tratte rapide -->
-      <div class="quick-scroll" aria-label="Tratte rapide">
-        <button class="quick-pill" type="button" data-o="Torino (TO)" data-d="Aosta (AO)">Torino → Aosta</button>
-        <button class="quick-pill" type="button" data-o="Volpiano (TO)" data-d="Saint-Pierre (AO)">Volpiano → Saint-Pierre</button>
-        <button class="quick-pill" type="button" data-o="Torino (TO)" data-d="Milano (MI)">Torino → Milano</button>
-        <button class="quick-pill" type="button" data-o="Milano (MI)" data-d="Bologna (BO)">Milano → Bologna</button>
-        <button class="quick-pill" type="button" data-o="Roma (RM)" data-d="Napoli (NA)">Roma → Napoli</button>
-        <button class="quick-pill" type="button" data-o="Torino (TO)" data-d="Bardonecchia (TO)">Torino → Bardonecchia</button>
-      </div>
+      <div id="recentTrips" class="quick-scroll" aria-label="Percorsi recenti"></div>
     </section>
 
     <!-- 4. RISULTATI -->
@@ -2306,36 +2306,6 @@
       <!-- 3 Strategie -->
       <div id="strategiesContainer" style="display:flex; flex-direction:column; gap:10px;"></div>
 
-      <!-- Carpooling & Extra -->
-      <div class="card">
-        <div class="pax-row">
-          <div>
-            <div style="font-size:14px; font-weight:800;">Divisore Carpooling</div>
-            <div id="paxSub" style="font-size:11.5px; color:var(--text-3);">Quota per persona</div>
-          </div>
-          <div id="paxPrice" class="pax-price tabular">0,00 €</div>
-        </div>
-        <div class="segmented" role="group" aria-label="Numero passeggeri">
-          <button class="seg-btn active" type="button" data-pax="1">1</button>
-          <button class="seg-btn" type="button" data-pax="2">2</button>
-          <button class="seg-btn" type="button" data-pax="3">3</button>
-          <button class="seg-btn" type="button" data-pax="4">4</button>
-          <button class="seg-btn" type="button" data-pax="5">5</button>
-        </div>
-        <div class="toggles-row">
-          <label class="toggle-item">
-            <span class="toggle-text">Andata e Ritorno (×2)</span>
-            <input id="toggleRoundTrip" class="sr-only" type="checkbox" />
-            <span class="switch"></span>
-          </label>
-          <label class="toggle-item">
-            <span class="toggle-text">Includi usura (0,08 €/km)</span>
-            <input id="toggleWear" class="sr-only" type="checkbox" />
-            <span class="switch"></span>
-          </label>
-        </div>
-      </div>
-
       <!-- Statistiche Nerd -->
       <details id="nerdStatsDetails" class="transparency">
         <summary>
@@ -2349,6 +2319,25 @@
       </details>
     </section>
   </div>
+
+<dialog id="themeDialog" class="theme-dialog" aria-labelledby="themeDialogTitle">
+  <form id="themeForm">
+    <h2 id="themeDialogTitle">Aspetto dell’app</h2>
+    <label for="themeChoice">Tema</label>
+    <select id="themeChoice" class="select-input">
+      <option value="auto">Automatico · sistema e festività</option>
+      <option value="light">Chiaro</option><option value="dark">Scuro</option>
+      <option value="christmas">Natale</option><option value="valentine">San Valentino</option>
+      <option value="forest">Bosco</option><option value="ocean">Oceano</option>
+      <option value="lavender">Lavanda</option><option value="custom">Personalizzato</option>
+    </select>
+    <div id="customThemeFields" hidden>
+      <label>Colore principale <input id="themePrimary" type="color" value="#0077b6"></label>
+      <label>Colore secondario <input id="themeSecondary" type="color" value="#06b6d4"></label>
+    </div>
+    <div class="theme-actions"><button id="themeCancel" type="button" class="btn-soft">Annulla</button><button type="submit" class="btn-soft accent-outline">Applica</button></div>
+  </form>
+</dialog>
 
   <!-- MODALE VEICOLO -->
   <div id="vehicleModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="vModalTitle">
@@ -3165,33 +3154,81 @@
         if(!id && month===12 && day>=20 && day<=30)id='christmas';
         return id ? {id,label:themes[id][0],icon:themes[id][1],primary:themes[id][2],secondary:themes[id][3]} : null;
       }
-      function applyFestivalTheme() {
-        const theme=festivalForDate(new Date()),root=document.documentElement,badge=$('festivalBadge');
-        if(!badge)return;
-        if(!theme){
-          root.removeAttribute('data-festival');root.style.removeProperty('--fest-primary');root.style.removeProperty('--fest-secondary');
-          badge.hidden=true;syncThemeColorMeta();return;
-        }
-        root.setAttribute('data-festival',theme.id);
-        root.style.setProperty('--fest-primary',theme.primary);root.style.setProperty('--fest-secondary',theme.secondary);
-        badge.textContent=theme.icon;badge.title=theme.label;badge.setAttribute('aria-label',theme.label);badge.hidden=false;
-        syncThemeColorMeta();
-      }
-
-      function initTheme() {
-        const saved = safeGet(STORAGE_KEYS.theme, null);
-        const dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-        applyThemeMode(dark ? 'dark' : 'light');
-      }
 
       function syncThemeColorMeta() {
-        const meta = document.querySelector('meta[name="theme-color"]');
-        if (!meta) return;
-        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-        meta.setAttribute('content', isDark ? '#000000' : (accent || '#0077B6'));
+        const meta=document.querySelector('meta[name="theme-color"]');
+        if(meta)meta.content=document.documentElement.dataset.theme==='dark'?'#000000':
+          (getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#0077B6');
       }
-
+      let themeChoice='auto';
+      const themePresets={
+        christmas:{id:'christmas',label:'Natale',icon:'❄',primary:'#A12636',secondary:'#277447'},
+        valentine:{id:'valentine',label:'San Valentino',icon:'♥',primary:'#B32952',secondary:'#DE6585'},
+        forest:{id:'forest',label:'Bosco',icon:'🌿',primary:'#226443',secondary:'#4B9469'},
+        ocean:{id:'ocean',label:'Oceano',icon:'🌊',primary:'#006599',secondary:'#008C9C'},
+        lavender:{id:'lavender',label:'Lavanda',icon:'✿',primary:'#7145A2',secondary:'#A25FC2'}
+      };
+      const holidayPresets=[
+        ['newyear','Capodanno','✨','#79540B','#B17A13'],['epiphany','Epifania','⭐','#76528B','#A46DA5'],
+        ['carnival','Carnevale','🎭','#7145A2','#A25FC2'],['women','Festa della donna','🌼','#88620B','#B48316'],
+        ['father','Festa del papà','✦','#285E9C','#5389BE'],['easter','Pasqua','🌷','#7153A0','#9A6DB4'],
+        ['mother','Festa della mamma','🌸','#A53864','#C86287'],['liberation','25 aprile','🌿','#297548','#489760'],
+        ['labour','Festa dei lavoratori','🌹','#A43739','#C55D53'],['republic','Festa della Repubblica','🇮🇹','#247344','#B4393B'],
+        ['ferragosto','Ferragosto','☀','#99600C','#BE821C'],['halloween','Halloween','🎃','#9C5012','#C6751C'],
+        ['remembrance','Commemorazione','🕯','#625B70','#82778B'],['immaculate','Immacolata','✧','#35629A','#638FC0']
+      ];
+      holidayPresets.forEach(([id,label,icon,primary,secondary])=>{
+        themePresets[id]={id,label,icon,primary,secondary};
+        const option=document.createElement('option');option.value=id;option.textContent=label;
+        $('themeChoice').appendChild(option);
+      });
+      function applyFestivalTheme() {
+        const root=document.documentElement;
+        let theme=themeChoice==='auto'?festivalForDate(new Date()):themePresets[themeChoice]||null;
+        if(themeChoice==='custom'){
+          const saved=safeGet('ecowaze-custom-theme-v1',{});
+          const valid=c=>typeof c==='string' && /^#[0-9a-f]{6}$/i.test(c);
+          theme={id:'custom',primary:valid(saved.primary)?saved.primary:'#0077b6',secondary:valid(saved.secondary)?saved.secondary:'#06b6d4'};
+        }
+        if(!theme){
+          root.removeAttribute('data-festival');root.style.removeProperty('--fest-primary');root.style.removeProperty('--fest-secondary');
+        }else{
+          root.setAttribute('data-festival',theme.id);
+          root.style.setProperty('--fest-primary',theme.primary);root.style.setProperty('--fest-secondary',theme.secondary);
+        }
+        const badge=$('festivalBadge');if(badge)badge.hidden=true;
+        const art=$('calcFestivalIcon');if(art){const holiday=theme&&(['christmas','valentine'].includes(theme.id)||holidayPresets.some(x=>x[0]===theme.id));art.hidden=!holiday||theme.id==='christmas';art.textContent=holiday?(theme.icon||''):'';}
+        syncThemeColorMeta();
+      }
+      function initTheme() {
+        const saved=safeGet('ecowaze-theme-choice-v1',null);
+        const legacy=safeGet(STORAGE_KEYS.theme,null);
+        themeChoice=saved||(['light','dark'].includes(legacy)?legacy:'auto');
+        applyThemeMode(themeChoice==='dark'?'dark':themeChoice==='light'?'light':
+          (themeChoice==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+      }
+      function installThemePicker() {
+        const dialog=$('themeDialog'),select=$('themeChoice'),fields=$('customThemeFields');
+        function sync(){fields.hidden=select.value!=='custom';}
+        $('btnToggleTheme').addEventListener('click',()=>{
+          select.value=themeChoice;const colors=safeGet('ecowaze-custom-theme-v1',{primary:'#0077b6',secondary:'#06b6d4'});
+          $('themePrimary').value=colors.primary||'#0077b6';$('themeSecondary').value=colors.secondary||'#06b6d4';
+          sync();dialog.showModal();
+        });
+        select.addEventListener('change',sync);
+        $('themeCancel').addEventListener('click',()=>dialog.close());
+        $('themeForm').addEventListener('submit',e=>{
+          e.preventDefault();themeChoice=select.value;
+          safeSet('ecowaze-theme-choice-v1',themeChoice);
+          if(themeChoice==='custom')safeSet('ecowaze-custom-theme-v1',{primary:$('themePrimary').value,secondary:$('themeSecondary').value});
+          applyThemeMode(themeChoice==='dark'?'dark':themeChoice==='light'?'light':
+            (themeChoice==='auto'&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+          applyFestivalTheme();dialog.close();
+        });
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',e=>{
+          if(themeChoice==='auto'){applyThemeMode(e.matches?'dark':'light');applyFestivalTheme();}
+        });
+      }
       function applyThemeMode(mode) {
         document.documentElement.setAttribute('data-theme', mode);
         const icon = $('themeIcon');
@@ -3731,7 +3768,7 @@
 
       // Analizza un trip Valhalla (geometria reale polyline6 + manovre toll/highway)
       function parseValhallaTrip(trip) {
-        if (!trip || !trip.summary || !Array.isArray(trip.legs) || !trip.legs.length) return null;
+        if (!trip || !trip.summary || !(Number(trip.summary.length)>0) || !(Number(trip.summary.time)>0) || !Array.isArray(trip.legs) || !trip.legs.length) return null;
         const leg = trip.legs[0];
         const coords = decodePolyline6(leg.shape);
         if (coords.length < 2 || !Array.isArray(leg.maneuvers) || !leg.maneuvers.length) return null;
@@ -3886,7 +3923,7 @@
         return {
           provider: 'Valhalla',
           geometry: coords,
-          navSegments: mans.map(m=>({a:m.begin_shape_index,b:m.end_shape_index,km:Number(m.length)||0,named:Array.isArray(m.street_names)&&m.street_names.length>0,blocked:Boolean(m.highway||m.toll||(m.type>=20&&m.type<=25)||(m.street_names||[]).some(n=>/\b(?:A|E)\s*\d{1,3}\b/i.test(n)))})),
+          navSegments: mans.map(m=>({a:m.begin_shape_index,b:m.end_shape_index,km:Number(m.length)||0,named:Array.isArray(m.street_names)&&m.street_names.length>0,motorway:Boolean(m.highway||m.toll||(m.street_names||[]).some(n=>/\b(?:A|E)\s*\d{1,3}\b/i.test(n))),toll:Boolean(m.toll),blocked:Boolean((m.type>=12&&m.type<=13)||(m.type>=17&&m.type<=29))})),
           instructions: mans.map(m=>({text:m.instruction || (m.street_names||[]).join(', '),km:Number(m.length)||0})).filter(m=>m.text),
           roadNames: [...new Set(mans.flatMap(m => Array.isArray(m.street_names) ? m.street_names : []))],
           isVerifiedComplete: true,
@@ -3894,8 +3931,8 @@
           hasTollManeuver,
           hasHighwayFlag: Boolean(trip.summary.has_highway),
           paidKm,
-          km: Math.max(1, totalKmRaw),
-          min: Math.max(2, (Number(trip.summary.time) || 0) / 60),
+          km: Math.max(0.01, totalKmRaw),
+          min: Math.max(0.01, (Number(trip.summary.time) || 0) / 60),
           kmU, kmE, kmA,
           urbPct: (kmU / totalKm) * 100,
           extPct: (kmE / totalKm) * 100,
@@ -3951,6 +3988,8 @@
 
       // Analizza ogni singolo step OSRM: km reali per tipo strada, autostrada, barriere fisse e rampe
       function parseOsrmRoute(rt) {
+        if(!rt || !(rt.distance>0) || !(rt.duration>0))return null;
+        if(!rt || !(rt.distance>0) || !(rt.duration>0))return null;
         let kmU = 0, kmE = 0, kmA = 0;
         const hwSteps = []; // { ref, segName, rate, free, km, lat, lon }
         const byRefMap = new Map();
@@ -4090,8 +4129,8 @@
           hasTollManeuver: paidKm > 0.05,
           hasHighwayFlag: kmA > 0.05,
           paidKm,
-          km: Math.max(2, (rt.distance || 0) / 1000),
-          min: Math.max(5, (rt.duration || 0) / 60),
+          km: Math.max(0.01, (rt.distance || 0) / 1000),
+          min: Math.max(0.01, (rt.duration || 0) / 60),
           kmU, kmE, kmA,
           urbPct: (kmU / totalKm) * 100,
           extPct: (kmE / totalKm) * 100,
@@ -4329,13 +4368,6 @@
           $('btnClearOrigin').style.display = 'flex';
           $('btnClearDest').style.display = 'flex';
 
-          // Salva in recenti
-          state.recents = [
-            { o: origin, d: dest, ts: Date.now() },
-            ...state.recents.filter((r) => !(r.o.label === origin.label && r.d.label === dest.label))
-          ].slice(0, 8);
-          safeSet(STORAGE_KEYS.recents, state.recents);
-
           const postValhalla = async (autoOpts, timeoutMs) => {
             const ctrl = new AbortController();
             const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -4349,7 +4381,7 @@
                   costing: 'auto',
                   costing_options: { auto: autoOpts },
                   alternates: 2,
-                  language: 'it-IT'
+                  language: 'it-IT', directions_options: {units:'kilometers'}
                 })
               });
               if (!res.ok) return null;
@@ -4392,7 +4424,7 @@
           };
 
           if (revision !== tripRevision) return;
-          let tollCandidates = collectValhallaTrips(vTollRes);
+          let tollCandidates = collectValhallaTrips(vTollRes).filter(c=>plausibleRoute(c,origin,dest));
           let freeCandidates = [
             ...collectValhallaTrips(vNoTollStrictRes),
             ...collectValhallaTrips(vNoTollSmoothRes)
@@ -4405,7 +4437,7 @@
             const hwUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${dest.lon},${dest.lat}?overview=full&geometries=geojson&alternatives=true&steps=true`;
             const hwData = await fetchJson(hwUrl, 6000);
             if (hwData && Array.isArray(hwData.routes) && hwData.routes.length) {
-              tollCandidates = hwData.routes.map(parseOsrmRoute).filter(Boolean);
+              tollCandidates = hwData.routes.map(parseOsrmRoute).filter(c=>plausibleRoute(c,origin,dest));
               sourceText = 'OSRM fallback + Tariffe 2026';
             }
           }
@@ -4416,7 +4448,11 @@
             return;
           }
 
-          const parsedHw = tollCandidates[0];
+          const plausible = tollCandidates.filter(c=>plausibleRoute(c,origin,dest)).sort((a,b)=>a.min-b.min||a.km-b.km);
+          if(!plausible.length){showToast('Percorso non coerente con gli indirizzi. Controlla i punti e riprova.');return;}
+          const fastest=plausible[0];
+          const paid=plausible.find(c=>(c.hasTollFlag||c.hasTollManeuver||c.paidKm>0.05) && c.min<=Math.max(fastest.min+20,fastest.min*1.5));
+          const parsedHw=paid||fastest;
           const activeTollClass = getVehicleTollClass(getActiveVehicle());
           const allRefs = new Set(parsedHw.refs || []);
           freeCandidates.forEach((c) => (c.refs || []).forEach((rf) => allRefs.add(rf)));
@@ -4431,6 +4467,7 @@
           // Valida RIGOROSAMENTE le candidate "Senza pedaggi": scarta chiunque abbia toll=true o barriere o tratte a pagamento
           const validFreeList = [];
           for (const cand of [...freeCandidates, ...tollCandidates]) {
+            if(!plausibleRoute(cand,origin,dest))continue;
             const vFree = validateRouteCandidate(cand, 'toll_free', activeTollClass, corr);
             if (vFree.valid) {
               validFreeList.push(cand);
@@ -4457,7 +4494,7 @@
           // Valida alternativa reale (diversa sia da HW sia da FREE)
           let parsedAlt = null;
           let altVal = null;
-          const altPool = [...tollCandidates.slice(1), ...freeCandidates];
+          const altPool = [...tollCandidates.filter(c=>c!==parsedHw), ...freeCandidates].filter(c=>plausibleRoute(c,origin,dest)).sort((a,b)=>a.min-b.min);
           for (const cand of altPool) {
             if (parsedFree && !routesDifferent(cand, parsedFree)) continue;
             const vRes = validateRouteCandidate(cand, 'any', activeTollClass, corr);
@@ -4475,6 +4512,8 @@
           const baseMin = parsedHw.min;
           const exitOptions = buildExitOptions(parsedHw, origin, dest, corr);
 
+          state.recents = [{o:origin,d:dest,ts:Date.now()},...state.recents.filter(r=>r?.o?.label!==origin.label||r?.d?.label!==dest.label)].slice(0,8);
+          safeSet(STORAGE_KEYS.recents,state.recents);renderRecentTrips();
           saveTripDraft();
           state.calcCounter += 1;
           state.selectedExitKey = 'auto';
@@ -4509,61 +4548,95 @@
       }
 
 function isItalianPlace(p) { return Boolean(p && Number.isFinite(p.lat) && Number.isFinite(p.lon)); }
-      function routesDifferent(a, b) {
-  if (!a || !b) return true;
-  if (!a.geometry || !b.geometry || a.geometry.length < 2 || b.geometry.length < 2) return Math.abs(a.km-b.km) >= 1.2 || Math.abs(a.min-b.min) >= 2;
-  const sample = (g, n) => Array.from({length:n}, (_,i) => {const p=g[Math.round(i*(g.length-1)/(n-1))]; return {lat:p[1],lon:p[0]};});
-  const aa=sample(a.geometry, 40), bb=sample(b.geometry, 40);
-  const far=aa.filter(p => Math.min(...bb.map(q => haversineKm(p,q))) > 0.35).length;
-  return far >= 4 || Math.abs(a.km-b.km) > Math.max(2, a.km*0.08);
-}
-function saveTripDraft() {
-  safeSet('ecowaze-trip-draft-v1', {origin:state.origin, dest:state.dest, originText:$('originInput').value, destText:$('destInput').value});
-}
 
-
-      // Evita tappe su rampe, carreggiate autostradali e punti vicini a tratti di ritorno.
-      function buildReliableGoogleUrl(parsed, origin, dest, avoidTolls, avoidHighways) {
+      function sampleRouteByDistance(g, count=120) {
+        if(!Array.isArray(g)||g.length<2)return [];
+        const d=[0];
+        for(let i=1;i<g.length;i++)d.push(d[i-1]+haversineKm({lon:g[i-1][0],lat:g[i-1][1]},{lon:g[i][0],lat:g[i][1]}));
+        if(!d[d.length-1])return [g[0],g[g.length-1]];
+        const out=[];let j=1;
+        for(let i=0;i<count;i++){
+          const x=d[d.length-1]*i/(count-1);
+          while(j<d.length-1 && d[j]<x)j++;
+          const t=(x-d[j-1])/Math.max(1e-12,d[j]-d[j-1]);
+          out.push([g[j-1][0]+t*(g[j][0]-g[j-1][0]),g[j-1][1]+t*(g[j][1]-g[j-1][1])]);
+        }
+        return out;
+      }
+      function plausibleRoute(r,origin,dest) {
+        if(!r || !r.isVerifiedComplete || !Number.isFinite(r.km) || !Number.isFinite(r.min) || r.km<=0 || r.min<=0)return false;
+        const g=r.geometry;if(!Array.isArray(g)||g.length<2)return false;
+        const start={lon:g[0][0],lat:g[0][1]},end={lon:g[g.length-1][0],lat:g[g.length-1][1]};
+        if(haversineKm(start,origin)>3 || haversineKm(end,dest)>3)return false;
+        const straight=haversineKm(origin,dest);
+        if(r.km<straight*0.9 || r.km/(r.min/60)>180)return false;
+        let length=0;
+        for(let i=1;i<g.length;i++)length+=haversineKm({lon:g[i-1][0],lat:g[i-1][1]},{lon:g[i][0],lat:g[i][1]});
+        return Math.abs(length-r.km)<=Math.max(1,r.km*0.15);
+      }
+      function routesDifferent(a,b) {
+        if(!a||!b)return true;
+        if(!a.geometry||!b.geometry||a.geometry.length<2||b.geometry.length<2)return false;
+        if(Math.abs(a.km-b.km)>Math.max(1.5,Math.min(a.km,b.km)*0.1))return true;
+        const aa=sampleRouteByDistance(a.geometry,80),bb=sampleRouteByDistance(b.geometry,180);
+        const cc=sampleRouteByDistance(b.geometry,80),dd=sampleRouteByDistance(a.geometry,180);
+        const threshold=Math.max(0.15,Math.min(0.5,Math.min(a.km,b.km)*0.02));
+        const far=(pts,line)=>pts.filter(p=>minDistPointToPolylineKm({lon:p[0],lat:p[1]},line).distKm>threshold).length;
+        return Math.max(far(aa,bb),far(cc,dd))>=7;
+      }
+      function buildReliableGoogleUrl(parsed,origin,dest,avoidTolls,avoidHighways,comparison) {
         const coord=p=>Number(p.lat).toFixed(6)+','+Number(p.lon).toFixed(6);
         const params=new URLSearchParams({api:'1',origin:coord(origin),destination:coord(dest),travelmode:'driving'});
         const avoid=[avoidTolls?'tolls':'',avoidHighways?'highways':''].filter(Boolean);
         if(avoid.length)params.set('avoid',avoid.join(','));
         const url=()=> 'https://www.google.com/maps/dir/?'+params;
-        const g=parsed?.geometry, segments=parsed?.navSegments;
-        if(!Array.isArray(g)||g.length<3||!Array.isArray(segments))return url();
+        const g=parsed?.geometry,segments=parsed?.navSegments,other=comparison?.geometry;
+        if(!Array.isArray(g)||g.length<3||!Array.isArray(segments)||!Array.isArray(other)||other.length<2)return url();
         const d=[0];
         for(let i=1;i<g.length;i++)d.push(d[i-1]+haversineKm({lon:g[i-1][0],lat:g[i-1][1]},{lon:g[i][0],lat:g[i][1]}));
-        const total=d[d.length-1],wanted=Math.min(9,Math.floor(total/18));
-        if(!wanted)return url();
-        const blocked=segments.filter(s=>s.blocked && Number.isInteger(s.a) && Number.isInteger(s.b) && s.a>=0 && s.b<g.length);
+        const total=d[d.length-1],wanted=Math.min(typeof navigator!=='undefined'&&/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?3:9,Math.max(1,Math.ceil(total/12)));
+        if(total<4)return url();
+        const comparisonLine=sampleRouteByDistance(other,500);
+        const blocked=segments.filter(s=>s.blocked&&Number.isInteger(s.a)&&Number.isInteger(s.b)&&s.a>=0&&s.b<g.length);
         const candidates=[];
         for(const s of segments){
-          if(s.blocked||!s.named||s.km<0.8||!Number.isInteger(s.a)||!Number.isInteger(s.b))continue;
+          if((s.blocked&&!(s.motorway&&s.toll&&s.km>=3))||!s.named||s.km<0.35||!Number.isInteger(s.a)||!Number.isInteger(s.b))continue;
+          if(s.motorway && (avoidTolls||avoidHighways||!s.toll||s.km<3))continue;
           const a=Math.max(0,s.a),b=Math.min(g.length-1,s.b);if(b<=a+1)continue;
-          const middle=(d[a]+d[b])/2;let idx=a+1;
-          for(let j=a+2;j<b;j++)if(Math.abs(d[j]-middle)<Math.abs(d[idx]-middle))idx=j;
-          if(d[idx]<2||total-d[idx]<2)continue;
-          if(blocked.some(x=>d[idx]>=d[x.a]-0.6 && d[idx]<=d[x.b]+0.6))continue;
-          const p={lon:g[idx][0],lat:g[idx][1]};
-          let ambiguous=false;
-          const stride=Math.max(1,Math.floor(g.length/1800));
-          for(let j=0;j<g.length;j+=stride){
-            if(Math.abs(d[j]-d[idx])>2 && haversineKm(p,{lon:g[j][0],lat:g[j][1]})<0.18){ambiguous=true;break;}
+          for(const fraction of [0.35,0.65]){
+            const target=d[a]+(d[b]-d[a])*fraction;let idx=a+1;
+            for(let j=a+2;j<b;j++)if(Math.abs(d[j]-target)<Math.abs(d[idx]-target))idx=j;
+            if(d[idx]<1.5||total-d[idx]<1.5||d[idx]-d[a]<0.15||d[b]-d[idx]<0.15)continue;
+            if(s.motorway&&(d[idx]-d[a]<1.3||d[b]-d[idx]<1.3||total-d[idx]<3))continue;
+            if(blocked.some(x=>Math.abs(d[idx]-d[x.a])<(s.motorway?0.9:0.45)))continue;
+            const p={lon:g[idx][0],lat:g[idx][1]};
+            const separation=minDistPointToPolylineKm(p,comparisonLine).distKm;
+            if(separation<Math.max(0.35,Math.min(1.2,total*0.015)))continue;
+            let ambiguous=false;const stride=Math.max(1,Math.floor(g.length/1200));
+            for(let j=0;j<g.length;j+=stride){
+              if(Math.abs(d[j]-d[idx])>2&&haversineKm(p,{lon:g[j][0],lat:g[j][1]})<0.18){ambiguous=true;break;}
+            }
+            if(!ambiguous)candidates.push({km:d[idx],p,motorway:s.motorway,score:Math.min(5,separation)*(s.motorway?0.55:1)});
           }
-          if(!ambiguous)candidates.push({km:d[idx],p});
         }
+        const pool=candidates.some(c=>!c.motorway)?candidates.filter(c=>!c.motorway):candidates;
+        const limit=pool.some(c=>!c.motorway)?wanted:Math.min(1,wanted);
         const chosen=[];
-        for(let k=1;k<=wanted;k++){
-          const target=total*k/(wanted+1),spacing=total/(wanted+1);
-          const best=candidates.filter(c=>Math.abs(c.km-target)<=spacing*0.55 &&
-            chosen.every(x=>Math.abs(x.km-c.km)>=Math.max(3,spacing*0.5)))
-            .sort((a,b)=>Math.abs(a.km-target)-Math.abs(b.km-target))[0];
-          if(best)chosen.push(best);
+        while(chosen.length<limit){
+          const best=pool.filter(c=>chosen.every(x=>Math.abs(x.km-c.km)>=Math.max(3,total/(wanted*2.5))))
+            .sort((a,b)=>b.score-a.score)[0];
+          if(!best)break;chosen.push(best);
         }
         chosen.sort((a,b)=>a.km-b.km);
         if(chosen.length)params.set('waypoints',chosen.map(x=>coord(x.p)).join('|'));
         return url();
       }
+
+      function saveTripDraft() {
+  safeSet('ecowaze-trip-draft-v1', {origin:state.origin, dest:state.dest, originText:$('originInput').value, destText:$('destInput').value});
+}
+
+
 function routeDetail(parsed) {
   if (!parsed || !Array.isArray(parsed.geometry) || parsed.geometry.length < 2) return '';
   const g=parsed.geometry, xs=g.map(p=>p[0]), ys=g.map(p=>p[1]);
@@ -4575,6 +4648,57 @@ function routeDetail(parsed) {
   const steps=(parsed.instructions||[]).map(s=>'<li>'+esc(s.text)+' <small>('+s.km.toFixed(2)+' km)</small></li>').join('');
   return '<details class=route-points-box><summary>Geometria e strade del percorso</summary><svg role=img aria-label="Traccia del percorso" viewBox="0 0 300 160" style="width:100%;max-height:200px"><polyline points="'+pts+'" fill=none stroke=currentColor stroke-width=2 stroke-linejoin=round /></svg><p>'+ (names || 'Nomi strade non disponibili') +'</p><small>Traccia fornita dal motore di routing. Il navigatore esterno può ricalcolare il tragitto.</small>'+(steps?'<h4>Indicazioni del motore</h4><ol class=route-instructions>'+steps+'</ol>':'')+'</details>';
 }
+
+      function renderRecentTrips() {
+        const box=$('recentTrips');if(!box)return;
+        box.replaceChildren();
+        const trips=(Array.isArray(state.recents)?state.recents:[]).filter(r=>r?.o?.label&&r?.d?.label).slice(0,8);
+        if(!trips.length){const p=document.createElement('span');p.className='recent-empty';p.textContent='I percorsi calcolati appariranno qui.';box.appendChild(p);return;}
+        for(const trip of trips){
+          const b=document.createElement('button');b.type='button';b.className='quick-pill';
+          b.textContent=(trip.o.title||trip.o.name||trip.o.label)+' → '+(trip.d.title||trip.d.name||trip.d.label);
+          b.title=trip.o.label+' → '+trip.d.label;
+          b.addEventListener('click',()=>{
+            state.origin=trip.o;state.dest=trip.d;
+            $('originInput').value=trip.o.label;$('destInput').value=trip.d.label;
+            $('btnClearOrigin').style.display='flex';$('btnClearDest').style.display='flex';
+            tripRevision++;saveTripDraft();calculateTrip();
+          });box.appendChild(b);
+        }
+      }
+      function mapsReferenceKey(parsed,r,key) {
+        const g=parsed?.geometry||[],p=[];
+        for(let i=0;i<16&&g.length;i++){
+          const xy=g[Math.round(i*(g.length-1)/15)];p.push(xy.map(v=>Number(v).toFixed(4)).join(','));
+        }
+        let hash=2166136261;
+        const text=[r.origin.lat,r.origin.lon,r.dest.lat,r.dest.lon,key,...p].join('|');
+        for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);
+        return (hash>>>0).toString(16);
+      }
+      function bindMapsReference(card,parsed,r,key) {
+        const form=card.querySelector('.maps-reference-form');if(!form||!parsed)return;
+        const id=mapsReferenceKey(parsed,r,key), storage='ecowaze-maps-references-v1';
+        const km=form.elements.km,minutes=form.elements.minutes,output=card.querySelector('.maps-compare-output');
+        const read=()=>{const v=safeGet(storage,[]);return Array.isArray(v)?v:[];};
+        function show(ref){
+          if(!ref){output.textContent='Nessun dato Google Maps inserito.';return;}
+          km.value=ref.km;minutes.value=ref.minutes;
+          const signed=n=>(n>0?'+':'')+n.toLocaleString('it-IT',{maximumFractionDigits:1});
+          output.textContent='Google Maps inserito: '+ref.km.toLocaleString('it-IT')+' km · '+ref.minutes+' min. Differenza rispetto al motore: '+signed(ref.km-parsed.km)+' km, '+signed(ref.minutes-parsed.min)+' min.';
+        }
+        show(read().find(x=>x.id===id));
+        form.addEventListener('submit',e=>{
+          e.preventDefault();const k=Number(km.value),m=Number(minutes.value);
+          if(!Number.isFinite(k)||!Number.isFinite(m)||k<=0||m<=0)return;
+          const ref={id,km:k,minutes:m,ts:Date.now()};
+          safeSet(storage,[ref,...read().filter(x=>x.id!==id)].slice(0,40));show(ref);
+        });
+        form.querySelector('.clear-maps-reference').addEventListener('click',()=>{
+          safeSet(storage,read().filter(x=>x.id!==id));km.value='';minutes.value='';show(null);
+        });
+      }
+
       function computeCost(v, spec) {
         const mult = state.roundTrip ? 2 : 1;
         const km = spec.km * mult;
@@ -4884,8 +5008,8 @@ function routeDetail(parsed) {
           };
           const vBadge = verifMap[item.tollStatus] || verifMap.estimated;
           const parsedForMap = item.key === 'hw' ? r.parsedHw : item.key === 'mixed' ? r.parsedAlt : r.parsedFree;
-          const mapUrl = buildReliableGoogleUrl(parsedForMap,r.origin,r.dest,item.avoidTolls,item.avoidFreeways);
-          const cps = Array.isArray(item.checkpoints) ? item.checkpoints : [];
+          const mapUrl = buildReliableGoogleUrl(parsedForMap,r.origin,r.dest,item.avoidTolls,item.avoidFreeways,item.key==='hw'?r.parsedFree:r.parsedHw);
+          const cps = (new URL(mapUrl).searchParams.get('waypoints')||'').split('|').filter(Boolean).map((v,i)=>{const [lat,lon]=v.split(',').map(Number);return {lat,lon,label:'Tappa '+(i+1)+' · '+lat.toFixed(5)+', '+lon.toFixed(5)};});
           const pointsBoxHtml = `
             <div class="route-points-box compact-references">
               <details><summary>Riferimenti del percorso (${cps.length})</summary>
@@ -4922,9 +5046,18 @@ function routeDetail(parsed) {
             <div class="nav-actions-row">
               <a class="btn-gmaps-full" href="${esc(mapUrl)}" target="_blank" rel="noopener noreferrer">Apri in Google Maps</a>
             </div>
-            <div class="waze-limit-note">Google Maps riceve automaticamente fino a 9 tappe, secondo la piattaforma. Può ricalcolare tra le tappe.</div>
+            <details class="maps-compare"><summary>Confronta dati Google Maps</summary>
+              <p class="fuel-label-sub">Inserisci i dati di sola andata mostrati da Maps. Il confronto resta su questo dispositivo e non modifica i costi calcolati.</p>
+              <form class="maps-reference-form">
+                <div class="maps-compare-fields"><label>Chilometri <input name="km" type="number" min="0.01" step="any" required inputmode="decimal"/></label>
+                <label>Minuti <input name="minutes" type="number" min="0.01" step="any" required inputmode="decimal"/></label></div>
+                <div class="theme-actions"><button type="button" class="btn-soft clear-maps-reference">Cancella</button><button type="submit" class="btn-soft accent-outline">Salva confronto</button></div>
+              </form><p class="maps-compare-output"></p>
+            </details>
+            <div class="waze-limit-note">I riferimenti mostrano le tappe inviate a Google Maps. Il limite dipende dalla piattaforma e Maps può ricalcolare il percorso.</div>
           `;
 
+          bindMapsReference(card,parsedForMap,r,item.key);
           if (shouldAnimate) {
             animateEuro(card.querySelector('.strat-total'), item.c.total);
           }
@@ -5308,6 +5441,7 @@ function routeDetail(parsed) {
         state.selectedVehicleId = state.vehicles.some((v) => v.id === selId) ? selId : state.vehicles[0].id;
         state.favs = safeGet(STORAGE_KEYS.favs, []);
         state.recents = safeGet(STORAGE_KEYS.recents, []);
+        if(!Array.isArray(state.recents))state.recents=[];
         state.fuelPrice = Number(safeGet(STORAGE_KEYS.fuel, 1.800)) || 1.800;
         state.tollClass = 'A';
         state.tireMode = safeGet(STORAGE_KEYS.tireMode, 'standard') === 'custom' ? 'custom' : 'standard';
@@ -5325,6 +5459,11 @@ function routeDetail(parsed) {
             saved: Number(savedStats.saved) || 0
           };
         }
+        const prefs=safeGet('ecowaze-trip-options-v1',{});
+        state.passengers=Math.min(5,Math.max(1,Number(prefs.passengers)||1));
+        state.roundTrip=Boolean(prefs.roundTrip);state.includeWear=Boolean(prefs.includeWear);
+        $('toggleRoundTrip').checked=state.roundTrip;$('toggleWear').checked=state.includeWear;
+        document.querySelectorAll('.seg-btn').forEach(b=>b.classList.toggle('active',Number(b.dataset.pax)===state.passengers));
         $('fuelPriceInput').value = state.fuelPrice.toFixed(3);
         $('favDot').classList.toggle('show', state.favs.length > 0);
 
@@ -5372,12 +5511,7 @@ function routeDetail(parsed) {
         setupAutocomplete('originInput', 'originWrap', 'originDropdown', 'btnClearOrigin', 'origin');
         setupAutocomplete('destInput', 'destWrap', 'destDropdown', 'btnClearDest', 'dest');
 
-        // Tema
-        $('btnToggleTheme').addEventListener('click', () => {
-          const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-          applyThemeMode(next);
-          safeSet(STORAGE_KEYS.theme, next);
-        });
+        installThemePicker();
 
         // GPS con indirizzo completo (via + civico + comune)
         $('btnGpsOrigin').addEventListener('click', () => {
@@ -5446,34 +5580,25 @@ function routeDetail(parsed) {
         // Calcola
         $('btnCalculate').addEventListener('click', calculateTrip);
 
-        // Quick pills
-        document.querySelectorAll('.quick-pill').forEach((p) => {
-          p.addEventListener('click', () => {
-            $('originInput').value = p.dataset.o;
-            $('destInput').value = p.dataset.d;
-            state.origin = OFFLINE_CITIES.find((c) => c.label === p.dataset.o) || null;
-            state.dest = OFFLINE_CITIES.find((c) => c.label === p.dataset.d) || null;
-            tripRevision++; saveTripDraft();
-            $('btnClearOrigin').style.display = 'flex';
-            $('btnClearDest').style.display = 'flex';
-            calculateTrip();
-          });
-        });
+        renderRecentTrips();
 
         // Carpooling
         document.querySelectorAll('.seg-btn').forEach((b) => {
           b.addEventListener('click', () => {
             state.passengers = Number(b.dataset.pax);
+            safeSet('ecowaze-trip-options-v1',{passengers:state.passengers,roundTrip:state.roundTrip,includeWear:state.includeWear});
             document.querySelectorAll('.seg-btn').forEach((x) => x.classList.toggle('active', x === b));
             if (state.lastResult) renderResults();
           });
         });
         $('toggleRoundTrip').addEventListener('change', (e) => {
           state.roundTrip = e.target.checked;
+            safeSet('ecowaze-trip-options-v1',{passengers:state.passengers,roundTrip:state.roundTrip,includeWear:state.includeWear});
           if (state.lastResult) renderResults();
         });
         $('toggleWear').addEventListener('change', (e) => {
           state.includeWear = e.target.checked;
+            safeSet('ecowaze-trip-options-v1',{passengers:state.passengers,roundTrip:state.roundTrip,includeWear:state.includeWear});
           if (state.lastResult) renderResults();
         });
 

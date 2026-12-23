@@ -1,5 +1,5 @@
 /* EcoWaze Italia — Service Worker */
-const APP_CACHE = 'ecowaze-italia-app-v16';
+const APP_CACHE = 'ecowaze-italia-app-v17';
 const API_CACHE = 'ecowaze-italia-api-v1';
 
 const APP_SHELL = [
