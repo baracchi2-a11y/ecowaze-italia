@@ -2182,6 +2182,12 @@
 <style>.compact-references{flex-direction:row;align-items:flex-start;justify-content:space-between}.compact-references details{flex:1;min-width:0}.compact-references summary,.toll-info summary{cursor:pointer;font-size:11px;font-weight:700;color:var(--text-2)}.compact-references .route-points-list{margin:8px 0}.toll-info{margin-top:5px}.toll-info p{font-size:11px;color:var(--text-2);margin:5px 0}.calc-christmas-art{display:none;pointer-events:none;position:absolute;right:9px;top:50%;transform:translateY(-50%);width:43px;height:34px}html[data-festival="christmas"] #btnCalculate .calc-christmas-art{display:block}html[data-festival="christmas"] #btnCalculate{padding-inline:48px}@media(max-width:350px){.calc-christmas-art{width:30px;right:5px}html[data-festival="christmas"] #btnCalculate{padding-inline:34px}}</style><style>
 .calc-festival-icon{position:absolute;right:13px;font-size:23px;pointer-events:none}.calc-festival-icon[hidden]{display:none!important}
 .eco-info-brand{display:flex;align-items:center;gap:14px;margin:12px 0}.eco-info-brand img{border-radius:12px;object-fit:contain}.eco-info-brand p{margin:4px 0;color:var(--text-2);font-size:13px}
+.strat-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:transparent;padding:0;text-align:left}
+.strat-stats>div{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;min-width:0}
+.strat-stats .stat-k{font-size:12px;color:var(--text-2)}.strat-stats .stat-v{font-size:19px;line-height:1.3;margin-top:3px;overflow-wrap:anywhere}
+.route-reference-minimal{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-top:8px;color:var(--text-3)}
+.route-reference-minimal details{flex:1;min-width:0}.route-reference-minimal summary{cursor:pointer;font-size:11px;font-weight:600}
+.route-reference-minimal .route-points-list{margin:8px 0}.route-reference-minimal .wp-chip-link{font-size:11px}
 .trip-advanced{margin:8px 0 12px;border:1px solid var(--border);background:var(--surface-2);border-radius:12px;padding:10px 12px}
 .trip-advanced>summary,.maps-compare>summary{cursor:pointer;font-size:13px;font-weight:750;color:var(--text-2)}
 .trip-advanced .tire-row{margin-top:10px}.trip-advanced .toggles-row{margin-top:10px}
@@ -2225,7 +2231,7 @@
     <section aria-label="Selezione veicolo">
       <div class="section-label">
         <span>Il tuo veicolo</span>
-        <span id="activeVehicleAvg" class="tabular"></span>
+        
       </div>
       <div id="vehiclesScroll" class="vehicles-scroll"></div>
       <div class="vehicle-actions">
@@ -3326,7 +3332,6 @@
             renderVehicles();
             const cur = getActiveVehicle();
             applyVehicleBrandTheme(cur);
-            $('activeVehicleAvg').textContent = `${cur.urb}/${cur.ext}/${cur.aut} L/100`;
             if (state.lastResult) renderResults();
           });
           wrap.appendChild(btn);
@@ -3334,7 +3339,6 @@
 
         const cur = getActiveVehicle();
         applyVehicleBrandTheme(cur);
-        $('activeVehicleAvg').textContent = `U ${cur.urb} · E ${cur.ext} · A ${cur.aut}`;
       }
 
       /* =====================================================================
@@ -3768,6 +3772,8 @@
       // Estrae sigla autostradale italiana (anche da strade europee E612/E35/E64 quando la tratta è a pedaggio)
       function extractMotorwayRef(rawText, lat, lon, isToll) {
         const upText = String(rawText || '').toUpperCase();
+        // E717 coincide con la A6 Torino–Savona.
+        if (/\bE\s*717\b/.test(upText)) return 'A6';
         const tokens = upText.split(/[;\s,|/]+/).filter(Boolean);
         for (const tok of tokens) {
           if (/^A\d+[A-Z]?$/.test(tok) || /^RA\d+$/.test(tok)) return tok;
@@ -3782,6 +3788,40 @@
           if (/\bE\s*45\b/.test(upText)) return lat >= 45.1 ? 'A22' : 'A1';
         }
         return '';
+      }
+
+      // Riferimenti documentati per coppie di caselli. Le coordinate sono
+      // approssimazioni geografiche, quindi il risultato resta una stima.
+      const DOCUMENTED_TOLL_PAIRS = [{
+        fromRef:'A6',toRef:'A33',
+        entry:{lat:44.9710,lon:7.6973},entryRadiusKm:1.3,
+        exit:{lat:44.42748,lon:7.63206},exitRadiusKm:3.5,
+        label:'Torino 351 → Castelletto Stura 181',
+        classA:10.10,
+        source:'https://www.asticuneo.it/wp-content/uploads/2026/04/Asti-Cuneo_Carta-dei-Servizi-2026_EN.pdf#page=21'
+      }];
+      function documentedTollForRoute(mans,coords,barriers) {
+        if(!Array.isArray(mans)||!Array.isArray(coords)||barriers.length)return null;
+        const steps=mans.map((m,i)=>{
+          const a=Math.max(0,Math.min(coords.length-1,m.begin_shape_index||0));
+          const b=Math.max(a,Math.min(coords.length-1,m.end_shape_index||a));
+          const p=coords[a],q=coords[b];
+          return {i,a,b,start:{lon:p[0],lat:p[1]},end:{lon:q[0],lat:q[1]},
+            ref:extractMotorwayRef((m.street_names||[]).join(' '),p[1],p[0],Boolean(m.toll)),
+            km:Number(m.length)||0,toll:Boolean(m.toll)};
+        });
+        for(const pair of DOCUMENTED_TOLL_PAIRS){
+          const first=steps.find(s=>s.ref===pair.fromRef&&s.km>0&&haversineKm(s.start,pair.entry)<=pair.entryRadiusKm);
+          if(!first)continue;
+          const last=steps.filter(s=>s.i>first.i&&s.ref===pair.toRef&&s.km>0).at(-1);
+          if(!last||haversineKm(last.end,pair.exit)>pair.exitRadiusKm)continue;
+          const between=steps.filter(s=>s.i>=first.i&&s.i<=last.i);
+          if(between.some(s=>s.km>0.5&&s.ref&&![pair.fromRef,pair.toRef].includes(s.ref)))continue;
+          if(steps.some(s=>(s.i<first.i||s.i>last.i)&&s.toll&&s.km>0.05))continue;
+          if(!between.some(s=>s.ref===pair.toRef&&s.km>=1))continue;
+          return pair;
+        }
+        return null;
       }
 
       // Analizza un trip Valhalla (geometria reale polyline6 + manovre toll/highway)
@@ -3802,7 +3842,11 @@
         let cumKm = 0;
 
         const mans = leg.maneuvers;
-        mans.forEach((m) => {
+        const maneuverRefs=mans.map(m=>{
+          const p=coords[Math.max(0,Math.min(coords.length-1,m.begin_shape_index||0))];
+          return extractMotorwayRef((m.street_names||[]).join(' '),p[1],p[0],Boolean(m.toll));
+        });
+        mans.forEach((m,mi) => {
           const distKm = Number(m.length) || 0;
           const durMin = (Number(m.time) || 0) / 60;
           const avgKmh = durMin > 0.02 ? (distKm / (durMin / 60)) : 40;
@@ -3813,7 +3857,11 @@
           const lat = startCoord[1];
           const namesArr = Array.isArray(m.street_names) ? m.street_names : [];
           const joinedNames = namesArr.join(' ');
-          const isTollMan = Boolean(m.toll);
+          const roadRef=maneuverRefs[mi];
+          const nearToll=[mi-1,mi+1].some(i=>i>=0&&i<mans.length&&maneuverRefs[i]===roadRef&&mans[i].toll===true);
+          const knownRate=MOTORWAY_RATES[roadRef];
+          const inferredToll=m.toll==null&&roadRef&&nearToll&&knownRate&&knownRate.rate>0&&!knownRate.free;
+          const isTollMan = Boolean(m.toll || inferredToll);
           if (isTollMan) hasTollManeuver = true;
 
           const mwRef = extractMotorwayRef(joinedNames, lat, lon, isTollMan);
@@ -3959,6 +4007,7 @@
           hwSteps,
           segments: Array.from(byRefMap.values()),
           crossedBarriers,
+          documentedToll:documentedTollForRoute(mans,coords,crossedBarriers),
           checkpoints: chosenCps,
           routeWaypoints: chosenCps.length ? chosenCps.map((c) => ({ lat: c.lat, lon: c.lon })) : extractRouteWaypoints(coords, 2),
           ramps: []
@@ -3970,11 +4019,9 @@
         if (!parsed || !parsed.isVerifiedComplete || !Number.isFinite(parsed.km) || parsed.km <= 0 || !Number.isFinite(parsed.min) || parsed.min <= 0) {
           return { valid: false, reason: 'Dati percorso incompleti', toll: 0, breakdown: [], tollStatus: 'unavailable' };
         }
-        const tollRes = computeTollFromSegments(parsed.segments, tollClass, corr, parsed.crossedBarriers);
-        let toll = (corr && corr.tollFixed === 0) ? 0 : tollRes.toll;
-        const breakdown = (corr && corr.tollFixed === 0)
-          ? tollRes.breakdown.map((b) => ({ ...b, free: true, toll: 0 }))
-          : tollRes.breakdown;
+        const tollRes = computeTollFromSegments(parsed.segments, tollClass, corr, parsed.crossedBarriers, parsed.documentedToll);
+        const toll = tollRes.toll;
+        const breakdown = tollRes.breakdown;
 
         const hasAnyTollSignal = parsed.hasTollFlag || parsed.hasTollManeuver || parsed.crossedBarriers.length > 0 || parsed.paidKm > 0.05 || toll > 0;
 
@@ -3994,19 +4041,17 @@
         if (toll === 0 && !hasAnyTollSignal) {
           return { valid: true, reason: '', toll: 0, breakdown, tollStatus: 'free_verified' };
         }
-        const onlyBarriers = breakdown.length > 0 && breakdown.every((b) => b.isBarrier || b.free);
         return {
           valid: true,
           reason: '',
           toll,
           breakdown,
-          tollStatus: onlyBarriers ? 'verified' : 'estimated'
+          tollStatus: 'estimated'
         };
       }
 
       // Analizza ogni singolo step OSRM: km reali per tipo strada, autostrada, barriere fisse e rampe
       function parseOsrmRoute(rt) {
-        if(!rt || !(rt.distance>0) || !(rt.duration>0))return null;
         if(!rt || !(rt.distance>0) || !(rt.duration>0))return null;
         let kmU = 0, kmE = 0, kmA = 0;
         const hwSteps = []; // { ref, segName, rate, free, km, lat, lon }
@@ -4163,7 +4208,10 @@
         };
       }
 
-      function computeTollFromSegments(segments, tollClass, corridorFallback, crossedBarriers) {
+      function computeTollFromSegments(segments, tollClass, corridorFallback, crossedBarriers, documentedToll) {
+        if(tollClass==='A' && documentedToll){
+          return {toll:documentedToll.classA,breakdown:[{ref:documentedToll.fromRef+' / '+documentedToll.toRef,segName:documentedToll.label,operator:'Riferimento Asti-Cuneo 2026',isReference:true,isBarrier:false,free:false,km:0,rate:0,toll:documentedToll.classA}]};
+        }
         const mult = tollClass === 'B' ? CLASS_B_MULT : 1;
         const barriers = Array.isArray(crossedBarriers) ? crossedBarriers : [];
         if ((!segments || !segments.length) && !barriers.length) {
@@ -4228,9 +4276,7 @@
 
         const hasKmSeg = breakdown.some((b) => !b.isBarrier && !b.free && b.toll > 0);
         let total = hasKmSeg ? round10c(sum) : +sum.toFixed(2);
-        if (corridorFallback && corridorFallback.tollFixed === 0) {
-          total = 0;
-        }
+        // Il corridoio geografico non annulla i pedaggi rilevati sulla traccia.
         return { toll: total, breakdown };
       }
 
@@ -4853,7 +4899,7 @@ function routeDetail(parsed) {
             avoidFreeways: hwIsAlreadyFree && !r.parsedHw.hasHighwayFlag,
             available: true,
             desc: hwToll > 0
-              ? `${r.parsedHw.kmA.toFixed(1)} km in autostrada (${r.corridor.name}).`
+              ? `${r.parsedHw.kmA.toFixed(1)} km in autostrada · ${(r.parsedHw.refs||[]).filter(x=>x!=="A").join(" / ")||"rete autostradale"}.`
               : 'Percorso principale verificato senza pedaggi.'
           }
         ];
@@ -4887,7 +4933,7 @@ function routeDetail(parsed) {
         if (r.parsedFree && !freeSameAsHw) {
           stratSpecs.push({
             key: 'free',
-            title: 'Senza Pedaggi (Verificato)',
+            title: 'Senza pedaggi rilevati',
             km: r.parsedFree.km,
             min: r.parsedFree.min,
             toll: 0,
@@ -5020,16 +5066,16 @@ function routeDetail(parsed) {
           }
 
           const verifMap = {
-            free_verified: { cls: 'free', txt: 'Senza pedaggi verificato (0 tratte/barriere)' },
+            free_verified: { cls: 'free', txt: 'Nessun pedaggio rilevato sulla traccia del motore.' },
             verified: { cls: 'verified', txt: 'Pedaggio verificato (barriere / ricevuta)' },
-            estimated: { cls: 'estimated', txt: 'Pedaggio stimato su tratte chiuse (tariffe 2026)' }
+            estimated: { cls: 'estimated', txt: item.breakdown?.some(b=>b.isReference) ? 'Stima da transito documentato Asti-Cuneo 2026. Caselli riconosciuti per prossimità geografica.' : 'Pedaggio stimato dalla geometria e dalle tariffe disponibili. Verifica eventuali differenze con il gestore.' }
           };
           const vBadge = verifMap[item.tollStatus] || verifMap.estimated;
           const parsedForMap = item.key === 'hw' ? r.parsedHw : item.key === 'mixed' ? r.parsedAlt : r.parsedFree;
           const mapUrl = buildReliableGoogleUrl(parsedForMap,r.origin,r.dest,item.avoidTolls,item.avoidFreeways,item.key==='hw'?r.parsedFree:r.parsedHw);
           const cps = (new URL(mapUrl).searchParams.get('waypoints')||'').split('|').filter(Boolean).map((v,i)=>{const [lat,lon]=v.split(',').map(Number);return {lat,lon,label:'Tappa '+(i+1)+' · '+lat.toFixed(5)+', '+lon.toFixed(5)};});
           const pointsBoxHtml = `
-            <div class="route-points-box compact-references">
+            <div class="route-reference-minimal">
               <details><summary>Riferimenti del percorso (${cps.length})</summary>
                 <div class="route-points-list">
                   ${cps.map((pt,idx)=>`<span class="wp-chip-link"><strong>${idx+1}.</strong> ${esc(pt.label)}</span>`).join('')}
@@ -5047,7 +5093,7 @@ function routeDetail(parsed) {
                   <h3 class="strat-title">${esc(item.title)}</h3>
                   <span class="strat-pill ${isBest ? 'best' : ''}">${esc(pillText)}</span>
                 </div>
-                <details class="toll-info"><summary>Info pedaggio</summary><p>${esc(vBadge.txt)}</p></details>
+                <details class="toll-info"><summary>Info pedaggio</summary><p>${esc(vBadge.txt)}</p>${item.breakdown?.some(b=>b.isReference)?'<a href="https://www.asticuneo.it/wp-content/uploads/2026/04/Asti-Cuneo_Carta-dei-Servizi-2026_EN.pdf#page=21" target="_blank" rel="noopener noreferrer">Fonte Asti-Cuneo</a>':''}</details>
               </div>
               <div class="strat-cost-box tabular">
                 <div class="strat-total" data-target="${item.c.total}">${fmtEur(item.c.total)}</div>
@@ -5057,10 +5103,10 @@ function routeDetail(parsed) {
             <div class="strat-stats tabular">
               <div><span class="stat-k">Pedaggio</span><span class="stat-v">${fmtEur(item.c.tollCost)}</span></div>
               <div><span class="stat-k">Carburante</span><span class="stat-v">${fmtEur(item.c.fuelCost)}</span></div>
-              <div><span class="stat-k">Distanza &amp; Tempo</span><span class="stat-v">${item.c.km.toFixed(1)} km · ${fmtMin(item.c.min)}</span></div>
+              <div><span class="stat-k">Distanza</span><span class="stat-v">${item.c.km.toFixed(1)} km</span></div>
+              <div><span class="stat-k">Tempo</span><span class="stat-v">${fmtMin(item.c.min)}</span></div>
             </div>
             <p class="strat-note">${esc(item.desc)} (${item.c.liters.toFixed(1)} L · ${item.c.kmL.toFixed(1)} km/L${state.tireMode === 'custom' ? ` · ${item.c.tireBar.toFixed(1)} bar` : ''})</p>
-            ${pointsBoxHtml}
             <div class="nav-actions-row">
               <a class="btn-gmaps-full" href="${esc(mapUrl)}" target="_blank" rel="noopener noreferrer">Apri in Google Maps</a>
             </div>
@@ -5072,7 +5118,7 @@ function routeDetail(parsed) {
                 <div class="theme-actions"><button type="button" class="btn-soft clear-maps-reference">Cancella</button><button type="submit" class="btn-soft accent-outline">Salva confronto</button></div>
               </form><p class="maps-compare-output"></p>
             </details>
-            <div class="maps-limit-note">I riferimenti mostrano le tappe inviate a Google Maps. Il limite dipende dalla piattaforma e Maps può ricalcolare il percorso.</div>
+            ${pointsBoxHtml}
           `;
 
           bindMapsReference(card,parsedForMap,r,item.key);

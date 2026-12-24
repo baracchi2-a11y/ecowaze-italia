@@ -1,8 +1,20 @@
 # EcoMove
 
-**Versione corrente · 19 — Copertina Home**
+**Versione corrente · 20 — Pedaggi e risultati**
 
 PWA per confrontare percorsi, consumi e costi di viaggio in Italia.
+
+## Novità della versione 20
+
+- Quattro indicatori separati e più leggibili per pedaggio, carburante, distanza e tempo.
+- Rimossa la media dei consumi dalla testata. I riferimenti del percorso sono discreti e chiusi sotto il confronto Google Maps.
+- Riconoscimento della A6 anche quando il motore usa E717. Continuità dei segnali di pedaggio sui tratti consecutivi della stessa autostrada.
+- Riferimento documentato per Torino–Castelletto Stura, classe A, quando la traccia corrisponde ai caselli e non contiene altri pedaggi rilevati.
+- Le indicazioni geografiche del corridoio non azzerano più un pedaggio calcolato. Le altre tratte restano stime basate sui dati disponibili.
+
+La [Carta dei Servizi Asti-Cuneo 2026](https://www.asticuneo.it/wp-content/uploads/2026/04/Asti-Cuneo_Carta-dei-Servizi-2026_EN.pdf#page=21) riporta il transito Torino 351–Castelletto Stura 181 a 10,10 € in classe A. Le coordinate dei caselli sono approssimate. Il riferimento non viene applicato alla classe B o ad altre uscite.
+
+Per eseguire i test usa node --test tests/toll-regression.cjs. Non è stato aggiunto un servizio AI esterno.
 
 ## Novità della versione 19
 
@@ -27,6 +39,8 @@ PWA per confrontare percorsi, consumi e costi di viaggio in Italia.
 
 ## Archivio aggiornamenti
 
+- [20 · Pedaggi e risultati](aggiornamenti/v20-pedaggi-risultati/VERSIONE.md) · 2026-12-24 · Indicatori e stime dei pedaggi.
+
 - [19 · Copertina Home](aggiornamenti/v19-copertina-home/VERSIONE.md) · 2026-12-23 · Icone Home e anteprima.
 
 - [18 · Identità EcoMove](aggiornamenti/v18-identita-ecomove/VERSIONE.md) · 2026-12-23 · Nuovo nome e logo.
@@ -46,7 +60,7 @@ Ogni cartella contiene il codice della versione, la descrizione delle modifiche 
 
 ## Avvio
 
-Servi la cartella tramite HTTPS o localhost. Per GitHub Pages pubblica la radice del repository. Il service worker usa la cache v19.
+Servi la cartella tramite HTTPS o localhost. Per GitHub Pages pubblica la radice del repository. Il service worker usa la cache v20.
 
 ## Limiti dei dati
 

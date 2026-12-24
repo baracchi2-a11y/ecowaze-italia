@@ -16,7 +16,7 @@ Scaricare il file KML dalla scheda e importarlo in Google My Maps da un computer
 Testate sintassi e generazione dei collegamenti su una traccia sintetica lunga. Da verificare sul campo i risultati dei servizi, la navigazione sui dispositivi e le tariffe. I server pubblici di routing sono dimostrativi e richiedono una valutazione prima dell’uso in produzione.
 
 ## Pubblicazione
-Servire i file tramite HTTPS o localhost. La cache PWA è aggiornata alla versione 18.
+Servire i file tramite HTTPS o localhost. La cache PWA è aggiornata alla versione 20.
 
 ## Luoghi recenti
 Le ultime 20 località selezionate o usate in un calcolo sono conservate nel browser. I risultati recenti corrispondenti appaiono per primi. Il comando Cancella elimina la cronologia dei luoghi.

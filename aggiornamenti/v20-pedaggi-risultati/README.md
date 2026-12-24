@@ -1,0 +1,73 @@
+# EcoMove
+
+**Versione corrente · 20 — Pedaggi e risultati**
+
+PWA per confrontare percorsi, consumi e costi di viaggio in Italia.
+
+## Novità della versione 20
+
+- Quattro indicatori separati e più leggibili per pedaggio, carburante, distanza e tempo.
+- Rimossa la media dei consumi dalla testata. I riferimenti del percorso sono discreti e chiusi sotto il confronto Google Maps.
+- Riconoscimento della A6 anche quando il motore usa E717. Continuità dei segnali di pedaggio sui tratti consecutivi della stessa autostrada.
+- Riferimento documentato per Torino–Castelletto Stura, classe A, quando la traccia corrisponde ai caselli e non contiene altri pedaggi rilevati.
+- Le indicazioni geografiche del corridoio non azzerano più un pedaggio calcolato. Le altre tratte restano stime basate sui dati disponibili.
+
+La [Carta dei Servizi Asti-Cuneo 2026](https://www.asticuneo.it/wp-content/uploads/2026/04/Asti-Cuneo_Carta-dei-Servizi-2026_EN.pdf#page=21) riporta il transito Torino 351–Castelletto Stura 181 a 10,10 € in classe A. Le coordinate dei caselli sono approssimate. Il riferimento non viene applicato alla classe B o ad altre uscite.
+
+Per eseguire i test usa node --test tests/toll-regression.cjs. Non è stato aggiunto un servizio AI esterno.
+
+## Novità della versione 19
+
+- Copertine EcoMove dedicate alla schermata Home, con icone per iPhone, Android e PWA.
+- Immagine di anteprima per i collegamenti condivisi.
+- I vecchi segnalibri possono conservare l’icona in cache. Dopo la pubblicazione, rimuovi il vecchio collegamento dalla Home e aggiungilo di nuovo dal browser.
+
+## Novità della versione 18
+
+- Nuovo nome EcoMove in interfaccia, condivisione, manifest e documentazione.
+- Logo fornito integrato nella testata, nella finestra Info e nelle icone PWA, favicon e Apple Touch.
+- Migrazione automatica delle preferenze e della cronologia già salvate sul dispositivo.
+- Indirizzo GitHub Pages invariato.
+
+## Novità della versione 17
+
+- Controlli di coerenza su geometria, distanza, durata ed estremi dei percorsi. Se disponibili, preferenza per una tratta con pedaggio plausibile.
+- Tappe Google Maps selezionate sui tratti che distinguono le alternative, lontano da svincoli e ritorni ravvicinati. Un solo punto autostradale come ultima possibilità, in un tratto lungo e con pedaggio. Maps può ricalcolare il percorso.
+- Confronto facoltativo con chilometri e minuti inseriti da Google Maps. I dati restano sul dispositivo e non modificano le stime.
+- Andata e ritorno sopra il calcolo, con usura, carpooling e pressione pneumatici in Approfondimento dati.
+- Percorsi recenti al posto degli esempi predefiniti. Un unico menu per tema automatico, chiaro, scuro, festività, colori predefiniti e personalizzati.
+
+## Archivio aggiornamenti
+
+- [20 · Pedaggi e risultati](aggiornamenti/v20-pedaggi-risultati/VERSIONE.md) · 2026-12-24 · Indicatori e stime dei pedaggi.
+
+- [19 · Copertina Home](aggiornamenti/v19-copertina-home/VERSIONE.md) · 2026-12-23 · Icone Home e anteprima.
+
+- [18 · Identità EcoMove](aggiornamenti/v18-identita-ecomove/VERSIONE.md) · 2026-12-23 · Nuovo nome e logo.
+
+- [17 · Percorsi e temi personalizzati](aggiornamenti/v17-precisione-temi/VERSIONE.md) · 2026-12-23 · Controlli dei percorsi, cronologia e temi.
+
+- [16 · Tappe affidabili](aggiornamenti/v16-riferimenti-tappe/VERSIONE.md) · 2026-12-23 · Dettagli richiudibili e selezione delle tappe.
+
+- [10 · Base](aggiornamenti/v10-base/VERSIONE.md) · 2026-12-22 · Versione di partenza del repository.
+- [11 · Piemonte](aggiornamenti/v11-piemonte/VERSIONE.md) · 2026-12-22 · Prima revisione del motore viaggio.
+- [12 · Italia nazionale](aggiornamenti/v12-nazionale/VERSIONE.md) · 2026-12-22 · Estensione del pianificatore.
+- [13 · Google Maps Precisione](aggiornamenti/v13-google-maps/VERSIONE.md) · 2026-12-23 · Navigazione con più tappe.
+- [14 · Luoghi recenti](aggiornamenti/v14-cronologia/VERSIONE.md) · 2026-12-23 · Ricerca più rapida.
+- [15 · Festività](aggiornamenti/v15-festivita/VERSIONE.md) · 2026-12-23 · Ritorno al layout essenziale.
+
+Ogni cartella contiene il codice della versione, la descrizione delle modifiche e un’anteprima del layout. Le icone sono condivise nella cartella icons. Le date delle versioni locali indicano il giorno di preparazione.
+
+## Avvio
+
+Servi la cartella tramite HTTPS o localhost. Per GitHub Pages pubblica la radice del repository. Il service worker usa la cache v20.
+
+## Limiti dei dati
+
+Le distanze e le durate provengono dai servizi di routing disponibili. I pedaggi restano stime basate sulle regole esistenti. I servizi pubblici richiedono verifica di disponibilità e condizioni prima dell’uso in produzione.
+
+Google Maps non restituisce i dati di navigazione attraverso i normali link. Per un’integrazione automatica occorre un progetto Google Maps Platform con Routes API, credenziali e fatturazione configurate. Il confronto manuale funziona senza queste credenziali. Il tempo di andata e ritorno è una stima del doppio dell’andata.
+
+## Aggiornamenti futuri
+
+Per ogni modifica aggiorna il numero di versione e questo riepilogo. Salva codice, data, descrizione e, quando possibile, screenshot in una nuova cartella sotto aggiornamenti.
