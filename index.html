@@ -2280,12 +2280,12 @@
       <div class="fuel-row">
         <div class="fuel-top">
           <div>
-            <div class="fuel-label-title">Prezzo carburante</div>
-            <div class="fuel-label-sub">Inserisci prezzo al litro</div>
+            <div class="fuel-label-title">Prezzo energia</div>
+            <div class="fuel-label-sub" id="energyPriceHint">Prezzo per il veicolo selezionato</div>
           </div>
           <div class="fuel-input-box">
-            <input id="fuelPriceInput" class="fuel-input tabular" type="number" step="0.001" min="0.500" max="5.000" value="1.800" />
-            <span class="fuel-unit">€/L</span>
+            <input id="fuelPriceInput" class="fuel-input tabular" type="number" step="0.001" min="0" max="100" value="1.800" />
+            <span class="fuel-unit" id="energyPriceUnit">€/L</span>
           </div>
         </div>
       </div>
@@ -2294,8 +2294,8 @@
       <details class="trip-advanced"><summary>Approfondimento dati</summary>
         <div class="tire-row">
           <label><input id="fuelFixed" type="checkbox"/> Usa consumo medio misurato</label>
-          <label class="fuel-label-sub" for="fuelFixedValue">Litri ogni 100 km</label>
-          <input id="fuelFixedValue" class="fuel-input tabular" type="number" min="0.5" max="40" step="0.1" value="4.2" disabled/>
+          <label class="fuel-label-sub" id="energyFixedLabel" for="fuelFixedValue">Litri ogni 100 km</label>
+          <input id="fuelFixedValue" class="fuel-input tabular" type="number" min="0.1" max="100" step="0.1" value="4.2" disabled/>
           <div class="fuel-label-sub">In alternativa vengono usati i consumi del veicolo per tipo di strada, corretti per la pressione.</div>
         </div>
         <div class="tire-row" aria-label="Pressione pneumatici">
@@ -2411,17 +2411,17 @@
         <div class="form-3col">
           <div>
             <label class="input-label" for="vUrb">Urbano</label>
-            <input id="vUrb" class="text-input tabular" type="number" step="0.1" min="0.5" required />
+            <input id="vUrb" class="text-input tabular" type="number" step="any" min="0.1" max="100" required />
             <span id="vUrbConv" class="conv-hint">—</span>
           </div>
           <div>
             <label class="input-label" for="vExt">Extraurb.</label>
-            <input id="vExt" class="text-input tabular" type="number" step="0.1" min="0.5" required />
+            <input id="vExt" class="text-input tabular" type="number" step="any" min="0.1" max="100" required />
             <span id="vExtConv" class="conv-hint">—</span>
           </div>
           <div>
             <label class="input-label" for="vAut">Autostrada</label>
-            <input id="vAut" class="text-input tabular" type="number" step="0.1" min="0.5" required />
+            <input id="vAut" class="text-input tabular" type="number" step="any" min="0.1" max="100" required />
             <span id="vAutConv" class="conv-hint">—</span>
           </div>
         </div>
@@ -2849,19 +2849,21 @@
           for (const b of TOLL_BARRIERS) {
             if (b.group && usedGroups.has(b.group)) continue;
             const refMatches = (refSet && (refSet.has(b.ref) || (b.ref === 'A55' && (refSet.has('A5') || refSet.has('A32')))));
-            if (!refMatches && !hasTollSignal) continue;
+            if (!refMatches) continue;
 
             // Verifica che la barriera sia vicina anche a uno step autostradale reale (non solo alla SS24/SS11 parallela)
             let nearestCumKm = 0;
             let bestStepDist = Infinity;
-            for (const st of hwSteps) {
+            for (const st of (hwSteps || [])) {
+              if (st.ref !== b.ref && !(b.ref === 'A55' && ['A5','A32'].includes(st.ref))) continue;
+              if (st.hasTollSignal === false) continue;
               const d = haversineKm(b, st);
               if (d < bestStepDist) {
                 bestStepDist = d;
                 nearestCumKm = st.cumHwKm;
               }
             }
-            if (hasHwSteps && bestStepDist > 2.5 && !hasTollSignal) continue;
+            if (!hasHwSteps || bestStepDist > 0.8) continue;
 
             const { distKm, segIdx } = minDistPointToPolylineKm(b, coords);
             if (distKm <= b.radiusKm) {
@@ -2871,7 +2873,7 @@
           }
         }
         // Sistema aperto A56 Tangenziale di Napoli: barriera fissa unica su qualsiasi ingresso rilevato
-        if (refSet && refSet.has('A56') && !crossed.some((x) => x.ref === 'A56')) {
+        if (refSet && refSet.has('A56') && (hwSteps || []).some(s => s.ref === 'A56' && s.hasTollSignal) && !crossed.some((x) => x.ref === 'A56')) {
           const firstA56 = (hwSteps || []).find((s) => s.ref === 'A56');
           crossed.push({
             id: 'na-a56',
@@ -2904,7 +2906,7 @@
 
       // Tariffa dinamica per singolo step (es. A5 ITP vs SAV vs RAV, A4 SATAP vs Serenissima, A1 appennino)
       function getBaseStepRate(ref, lat, lon) {
-        if (!ref) return { rate: 0.07869, segName: 'Rete autostradale' };
+        if (!ref) return { rate: 0, unknown: true, segName: 'Autostrada non identificata' };
         if (/^RA/i.test(ref)) return { rate: 0, free: true, segName: `${ref} (Raccordo gratuito)` };
         if (ref === 'A5') {
           if (lat >= 45.72 && lon <= 7.28) return { rate: 0.240, segName: 'A5 RAV (Aosta–Courmayeur)' };
@@ -2925,18 +2927,20 @@
           return { rate: 0.07869, segName: 'A14 Pianura (ASPI)' };
         }
         const entry = MOTORWAY_RATES[ref];
-        if (!entry) return { rate: 0.082, segName: `${ref} (stima media)` };
+        if (!entry) return { rate: 0, unknown: true, segName: `${ref} · tariffa non disponibile` };
         return { rate: entry.rate, free: !!entry.free, segName: entry.name };
       }
 
       // Tariffe unitarie pubblicate dai concessionari, IVA inclusa.
       function getStepRate(ref, lat, lon) {
         if (ref === 'A21' && lon <= 9.70) return {rate: 0.08703, segName: 'A21 ITP (Torino–Piacenza, pianura)'};
+        if (ref === 'A21') return {rate: 0.07968, segName: 'A21 Autovia Padana (Piacenza–Brescia)'};
         return getBaseStepRate(ref, lat, lon);
       }
 
       function tollRateB(ref, rate) {
         if (ref === 'A21' && rate === 0.08703) return 0.08912;
+        if (ref === 'A21' && rate === 0.07968) return 0.08156;
         if (rate === 0.07869) return 0.08054;
         if (rate === 0.09315) return 0.09536;
         return rate * CLASS_B_MULT;
@@ -3046,6 +3050,11 @@
         tirePressure: 2.3,
         fuelMode: 'roads',
         fixedL100: 4.2,
+        energyProfiles: {},
+        legacyFuelPrice: 1.8,
+        legacyFuelPrefs: {},
+        legacyVehicleId: null,
+        modalEnergyUnit: 'L',
         tollGuruAvailable: false,
         modalUnit: 'l100',
         modalColors: { c: '#0077B6', c2: '#06B6D4' }
@@ -3125,6 +3134,43 @@
 
       function getActiveVehicle() {
         return state.vehicles.find((v) => v.id === state.selectedVehicleId) || state.vehicles[0];
+      }
+
+      function getEnergyUnit(v) {
+        const fuel = String(v?.fuel || '').toLowerCase();
+        return fuel.includes('elettr') ? 'kWh' : fuel.includes('metan') ? 'kg' : 'L';
+      }
+
+      function saveEnergyProfile() {
+        const v = getActiveVehicle();
+        if (!v) return;
+        state.energyProfiles[v.id] = {
+          unit: getEnergyUnit(v), mode: state.fuelMode,
+          per100: state.fixedL100, price: state.fuelPrice
+        };
+        safeSet('ecomove-energy-profiles-v1', state.energyProfiles);
+      }
+
+      function syncEnergyProfile() {
+        const v = getActiveVehicle();
+        if (!v) return;
+        const unit = getEnergyUnit(v);
+        const saved = state.energyProfiles[v.id];
+        const p = saved && saved.unit === unit ? saved : null;
+        const legacy = v.id === state.legacyVehicleId ? state.legacyFuelPrefs : {};
+        state.fuelMode = (p ? p.mode : legacy.mode) === 'fixed' ? 'fixed' : 'roads';
+        const avg = (Number(v.urb) + Number(v.ext) + Number(v.aut)) / 3;
+        const fixed = Number(p ? p.per100 : legacy.l100);
+        state.fixedL100 = fixed >= 0.1 && fixed <= 100 ? fixed : (avg > 0 && avg <= 100 ? avg : 4.2);
+        const price = p ? p.price : (unit === 'L' ? state.legacyFuelPrice : null);
+        state.fuelPrice = typeof price === 'number' && Number.isFinite(price) && price >= 0 ? price : null;
+        $('fuelFixed').checked = state.fuelMode === 'fixed';
+        $('fuelFixedValue').value = state.fixedL100.toFixed(2);
+        $('fuelFixedValue').disabled = state.fuelMode !== 'fixed';
+        $('energyFixedLabel').textContent = unit + ' ogni 100 km';
+        $('energyPriceUnit').textContent = '€/' + unit;
+        $('energyPriceHint').textContent = unit === 'L' ? 'Prezzo al litro del veicolo selezionato' : 'Inserisci il prezzo per ' + unit + ' del veicolo selezionato';
+        $('fuelPriceInput').value = state.fuelPrice === null ? '' : state.fuelPrice.toFixed(3);
       }
 
       function getVehicleTollClass(v) {
@@ -3336,11 +3382,13 @@
       }
 
       function renderVehicles() {
+        syncEnergyProfile();
         const wrap = $('vehiclesScroll');
         wrap.innerHTML = '';
         state.vehicles.forEach((v) => {
           const active = v.id === state.selectedVehicleId;
           const avg = v.avg || ((v.urb + v.ext + v.aut) / 3);
+          const unit = getEnergyUnit(v);
           const kml = avg > 0 ? (100 / avg).toFixed(1) : '—';
           const btn = document.createElement('button');
           btn.type = 'button';
@@ -3352,8 +3400,8 @@
             <div class="v-name">${esc(v.name)}</div>
             <div class="v-sub">${esc(v.power || v.plate || '')}</div>
             <div class="v-avg-row tabular">
-              <span class="v-avg-main">${avg.toFixed(2)} L/100km</span>
-              <span class="v-avg-kml">~${kml} km/L</span>
+              <span class="v-avg-main">${unit !== 'L' && v.energyUnit !== unit ? 'Da configurare' : avg.toFixed(2) + ' ' + unit + '/100 km'}</span>
+              <span class="v-avg-kml">${unit === 'L' ? '~' + kml + ' km/L' : ''}</span>
             </div>
           `;
           btn.addEventListener('click', () => {
@@ -3687,9 +3735,13 @@
 
       function getActiveTollOverride(r) {
         if (!r || !r.origin || !r.dest) return null;
-        const k = getRouteOverrideKey(r.origin, r.dest, state.tollClass);
+        const k = routeTollOverrideKey(r);
         const val = state.tollOverrides ? state.tollOverrides[k] : undefined;
         return (typeof val === 'number' && Number.isFinite(val) && val >= 0) ? val : null;
+      }
+
+      function routeTollOverrideKey(r) {
+        return 'route-v2:' + mapsReferenceKey(r.parsedHw, r, 'toll:' + state.tollClass);
       }
 
       // Estrae fino a maxPts punti intermedi reali dalla geometria OSRM per vincolare il navigatore
@@ -3932,6 +3984,7 @@
                 segName,
                 rate,
                 free: isFreeSeg,
+                unknown: !isFreeSeg && !!info.unknown,
                 hasTollSignal: isTollMan && !isFreeMotorwayRef,
                 km: partKm,
                 lat: ss.lat,
@@ -3943,6 +3996,7 @@
                 segName,
                 rate,
                 free: isFreeSeg,
+                unknown: !isFreeSeg && !!info.unknown,
                 hasTollSignal: false,
                 km: 0,
                 rawToll: 0
@@ -4053,7 +4107,7 @@
         const toll = tollRes.toll;
         const breakdown = tollRes.breakdown;
 
-        const hasAnyTollSignal = parsed.hasTollFlag || parsed.hasTollManeuver || parsed.crossedBarriers.length > 0 || parsed.paidKm > 0.05 || toll > 0;
+        const hasAnyTollSignal = parsed.hasTollFlag || parsed.hasTollManeuver || parsed.crossedBarriers.length > 0 || parsed.paidKm > 0.05 || toll > 0 || tollRes.incomplete;
 
         if (requiredMode === 'toll_free') {
           if (hasAnyTollSignal) {
@@ -4076,7 +4130,7 @@
           reason: '',
           toll,
           breakdown,
-          tollStatus: 'estimated'
+          tollStatus: tollRes.incomplete || toll === 0 ? 'partial' : 'estimated'
         };
       }
 
@@ -4141,6 +4195,7 @@
                 segName: info.segName,
                 rate: info.rate,
                 free: !!info.free,
+                unknown: !!info.unknown,
                 km: distKm,
                 lat,
                 lon,
@@ -4151,6 +4206,7 @@
                 segName: info.segName,
                 rate: info.rate,
                 free: !!info.free,
+                unknown: !!info.unknown,
                 km: 0,
                 rawToll: 0
               };
@@ -4251,6 +4307,7 @@
         barriers.forEach((b) => {
           (b.replacesRefs || []).forEach((rr) => replacedRefs.add(rr));
         });
+        const incomplete = (segments || []).some(s => s.unknown && !s.free && !replacedRefs.has(s.ref));
 
         let sum = 0;
         const breakdown = [];
@@ -4275,6 +4332,10 @@
         (segments || []).forEach((seg) => {
           if (replacedRefs.has(seg.ref)) return;
           if (!seg.free && seg.rate === 0) {
+            if (seg.unknown) {
+              breakdown.push({ref: seg.ref, segName: seg.segName, km: seg.km, rate: 0, toll: 0, unknown: true});
+              return;
+            }
             const mr = MOTORWAY_RATES[seg.ref];
             if (mr && mr.openFallbackFeeA && seg.hasTollSignal) {
               const fbFee = tollClass === 'B' ? (mr.openFallbackFeeB ?? mr.openFallbackFeeA) : mr.openFallbackFeeA;
@@ -4308,7 +4369,7 @@
         const hasKmSeg = breakdown.some((b) => !b.isBarrier && !b.free && b.toll > 0);
         let total = hasKmSeg ? round10c(sum) : +sum.toFixed(2);
         // Il corridoio geografico non annulla i pedaggi rilevati sulla traccia.
-        return { toll: total, breakdown };
+        return { toll: total, breakdown, incomplete };
       }
 
       function buildExitOptions(parsed, origin, dest, corr) {
@@ -4428,6 +4489,16 @@
         const dText = $('destInput').value.trim();
         if (!oText || !dText) {
           showToast('Inserisci partenza e destinazione');
+          return;
+        }
+        const vehicle = getActiveVehicle();
+        const unit = getEnergyUnit(vehicle);
+        if (unit !== 'L' && vehicle.energyUnit !== unit) {
+          showToast('Modifica il veicolo e inserisci i consumi in ' + unit + '/100 km');
+          return;
+        }
+        if (!Number.isFinite(state.fuelPrice) || state.fuelPrice < 0) {
+          showToast('Inserisci il prezzo per ' + unit);
           return;
         }
 
@@ -4798,11 +4869,13 @@ function routeDetail(parsed) {
         const mult = state.roundTrip ? 2 : 1;
         const km = spec.km * mult;
         const min = spec.min * mult;
-        const kmU = km * (spec.urbPct / 100);
-        const kmE = km * (spec.extPct / 100);
-        const kmA = km * (spec.autPct / 100);
+        const weights = [spec.urbPct, spec.extPct, spec.autPct].map(x => Math.max(0, Number(x) || 0));
+        const weightSum = weights.reduce((a,b) => a+b, 0);
+        const kmU = weightSum ? km * weights[0] / weightSum : 0;
+        const kmE = weightSum ? km * weights[1] / weightSum : km;
+        const kmA = weightSum ? km * weights[2] / weightSum : 0;
         const baseLiters = (kmU * v.urb + kmE * v.ext + kmA * v.aut) / 100;
-        const tire = getTirePressureFactor(spec.urbPct, spec.extPct, spec.autPct);
+        const tire = getTirePressureFactor(km ? kmU / km * 100 : 0, km ? kmE / km * 100 : 0, km ? kmA / km * 100 : 0);
         const liters = state.fuelMode === 'fixed' ? km * state.fixedL100 / 100 : baseLiters * tire.factor;
         const fuelCost = liters * state.fuelPrice;
         const tollCost = spec.toll * mult;
@@ -4814,7 +4887,7 @@ function routeDetail(parsed) {
         const co2Kg = liters * getCo2Factor(v.fuel);
         const co2Gkm = km > 0 ? (co2Kg * 1000) / km : 0;
         return {
-          km, min, kmU, kmE, kmA, liters, fuelCost, tollCost, wearCost, total,
+          km, min, kmU, kmE, kmA, liters, unit: getEnergyUnit(v), fuelCost, tollCost, wearCost, total,
           perPax: total / state.passengers, l100, kmL, avgKmh, co2Kg, co2Gkm,
           tireDeltaPct: state.fuelMode === 'fixed' ? 0 : tire.deltaPct, tireBar: tire.bar
         };
@@ -4880,10 +4953,19 @@ function routeDetail(parsed) {
       }
 
       function renderResults() {
+        if (!Number.isFinite(state.fuelPrice) || state.fuelPrice < 0) {
+          $('resultsSection').style.display = 'none';
+          return;
+        }
 
         const r = state.lastResult;
         if (!r) return;
         const v = getActiveVehicle();
+        if (getEnergyUnit(v) !== 'L' && v.energyUnit !== getEnergyUnit(v)) {
+          $('resultsSection').style.display = 'none';
+          return;
+        }
+        $('resultsSection').style.display = 'flex';
 
         // Ricalcola pedaggio HW dinamicamente in base alla categoria veicolo o ricevuta reale salvata
         const activeTollClass = getVehicleTollClass(v);
@@ -4909,7 +4991,7 @@ function routeDetail(parsed) {
         r.hwBreakdown = hwBreakdown;
         const activeSourceText = overrideToll !== null ? `${r.sourceText} + Ricevuta salvata` : r.sourceText;
 
-        const hwIsAlreadyFree = hwToll === 0 && !r.parsedHw.hasTollFlag;
+        const hwIsAlreadyFree = hwToll === 0 && ['free_verified','verified'].includes(hwTollStatus);
         const freeSameAsHw = Boolean(r.parsedFree && !routesDifferent(r.parsedFree, r.parsedHw));
 
         const stratSpecs = [
@@ -4931,7 +5013,7 @@ function routeDetail(parsed) {
             available: true,
             desc: hwToll > 0
               ? `${r.parsedHw.kmA.toFixed(1)} km in autostrada · ${(r.parsedHw.refs||[]).filter(x=>x!=="A").join(" / ")||"rete autostradale"}.`
-              : 'Percorso principale verificato senza pedaggi.'
+              : hwIsAlreadyFree ? 'Percorso principale senza pedaggi rilevati.' : 'Tariffa incompleta per uno o più tratti.'
           }
         ];
 
@@ -4940,7 +5022,7 @@ function routeDetail(parsed) {
           if (altVal.valid) {
             stratSpecs.push({
               key: 'mixed',
-              title: altVal.toll === 0 ? 'Alternativo Senza Pedaggi' : 'Percorso Alternativo',
+              title: altVal.tollStatus === 'free_verified' ? 'Alternativo Senza Pedaggi' : 'Percorso Alternativo',
               km: r.parsedAlt.km,
               min: r.parsedAlt.min,
               toll: altVal.toll,
@@ -4951,12 +5033,12 @@ function routeDetail(parsed) {
               autPct: r.parsedAlt.autPct,
               checkpoints: r.parsedAlt.checkpoints || [],
               navWaypoints: r.parsedAlt.routeWaypoints || [],
-              avoidTolls: altVal.toll === 0,
-              avoidFreeways: altVal.toll === 0 && !r.parsedAlt.hasHighwayFlag,
+              avoidTolls: altVal.tollStatus === 'free_verified',
+              avoidFreeways: altVal.tollStatus === 'free_verified' && !r.parsedAlt.hasHighwayFlag,
               available: true,
               desc: altVal.toll > 0
                 ? `Alternativa reale (${r.parsedAlt.kmA.toFixed(1)} km autostrada).`
-                : 'Alternativa reale verificata senza pedaggio.'
+                : altVal.tollStatus === 'free_verified' ? 'Alternativa senza pedaggi rilevati.' : 'Tariffa incompleta.'
             });
           }
         }
@@ -5025,7 +5107,11 @@ function routeDetail(parsed) {
         let verdictTitle = hw.title;
         let verdictDesc = '';
 
-        if (hw.c.tollCost <= 0.1) {
+        if (hw.tollStatus === 'partial') {
+          bestKey = fr ? 'free' : 'hw';
+          verdictTitle = fr ? 'Senza Pedaggi' : 'Pedaggio incompleto';
+          verdictDesc = 'Per il percorso principale mancano alcune tariffe. Il totale indicato è parziale.';
+        } else if (hw.c.tollCost <= 0.1) {
           bestKey = 'hw';
           verdictTitle = 'Percorso Diretto (Gratuito)';
           verdictDesc = `Nessun pedaggio verificato su questa tratta (${fmtEur(hw.c.fuelCost)} di carburante con la ${v.name}).`;
@@ -5055,11 +5141,11 @@ function routeDetail(parsed) {
         // Registra statistiche locali una sola volta per calcolo
         const bestStrat = computed.find((x) => x.key === bestKey) || hw;
         const maxTotal = Math.max(...computed.filter((x) => x.available).map((x) => x.c.total));
-        if (!r.statsRecorded) {
+        if (!r.statsRecorded && bestStrat.tollStatus !== 'partial') {
           r.statsRecorded = true;
           state.stats.trips = (state.stats.trips || 0) + 1;
           state.stats.km = (state.stats.km || 0) + bestStrat.c.km;
-          state.stats.liters = (state.stats.liters || 0) + bestStrat.c.liters;
+          if (bestStrat.c.unit === 'L') state.stats.liters = (state.stats.liters || 0) + bestStrat.c.liters;
           state.stats.co2 = (state.stats.co2 || 0) + bestStrat.c.co2Kg;
           state.stats.spent = (state.stats.spent || 0) + bestStrat.c.total;
           state.stats.saved = (state.stats.saved || 0) + Math.max(0, maxTotal - bestStrat.c.total);
@@ -5104,6 +5190,7 @@ function routeDetail(parsed) {
           }
 
           const verifMap = {
+            partial: { cls: 'estimated', txt: 'Alcuni tratti non hanno una tariffa disponibile. Il costo totale è parziale.' },
             free_verified: { cls: 'free', txt: 'Nessun pedaggio rilevato sulla traccia del motore.' },
             verified: { cls: 'verified', txt: 'Pedaggio verificato (barriere / ricevuta)' },
             estimated: { cls: 'estimated', txt: item.breakdown?.some(b=>b.isReference) ? 'Stima da transito documentato Asti-Cuneo 2026. Caselli riconosciuti per prossimità geografica.' : 'Pedaggio stimato dalla geometria e dalle tariffe disponibili. Verifica eventuali differenze con il gestore.' }
@@ -5116,8 +5203,8 @@ function routeDetail(parsed) {
             <div class="route-reference-minimal">
               <details><summary>Riferimenti del percorso (${cps.length})</summary>
                 <p class="fuel-label-sub">${esc(item.desc)}</p>
-                <p class="fuel-label-sub">Carburante ${item.c.liters.toFixed(2)} L × ${state.fuelPrice.toFixed(3)} €/L = ${fmtEur(item.c.fuelCost)} · ${item.c.l100.toFixed(2)} L/100 km. ${state.fuelMode === 'fixed' ? 'Consumo medio misurato, senza correzione pressione.' : 'Consumo stimato per tipo di strada.'}</p>
-                ${(item.breakdown || []).map(b => `<p class="fuel-label-sub">${esc(b.segName || b.ref || '')} · ${fmtEur(b.toll || 0)}${state.roundTrip ? ' (sola andata)' : ''}</p>`).join('')}
+                <p class="fuel-label-sub">Energia ${item.c.liters.toFixed(2)} ${item.c.unit} × ${state.fuelPrice.toFixed(3)} €/${item.c.unit} = ${fmtEur(item.c.fuelCost)} · ${item.c.l100.toFixed(2)} ${item.c.unit}/100 km. ${state.fuelMode === 'fixed' ? 'Consumo medio misurato, senza correzione pressione.' : 'Consumo stimato per tipo di strada.'}</p>
+                ${(item.breakdown || []).map(b => `<p class="fuel-label-sub">${esc(b.segName || b.ref || '')} · ${b.unknown ? 'Tariffa non disponibile' : fmtEur(b.toll || 0)}${state.roundTrip ? ' (sola andata)' : ''}</p>`).join('')}
                 <div class="route-points-list">
                   ${cps.map((pt,idx)=>`<span class="wp-chip-link"><strong>${idx+1}.</strong> ${esc(pt.label)}</span>`).join('')}
                   <span class="wp-chip-link"><strong>Arrivo:</strong> ${esc(r.dest.title || r.dest.name)}</span>
@@ -5137,12 +5224,12 @@ function routeDetail(parsed) {
                 <details class="toll-info"><summary>Info pedaggio</summary><p>${esc(vBadge.txt)}</p>${item.breakdown?.some(b=>b.isReference)?'<a href="https://www.asticuneo.it/wp-content/uploads/2026/04/Asti-Cuneo_Carta-dei-Servizi-2026_EN.pdf#page=21" target="_blank" rel="noopener noreferrer">Fonte Asti-Cuneo</a>':''}</details>
               </div>
               <div class="strat-cost-box tabular">
-                <div class="strat-total" data-target="${item.c.total}">${fmtEur(item.c.total)}</div>
+                <div class="strat-total" ${item.tollStatus === 'partial' ? '' : 'data-target="' + item.c.total + '"'}>${fmtEur(item.c.total)}${item.tollStatus === 'partial' ? ' · parziale' : ''}</div>
                 ${state.passengers > 1 ? `<div class="strat-per-person">${fmtEur(item.c.perPax)} / pers.</div>` : ''}
               </div>
             </div>
             <div class="strat-stats tabular">
-              <div><span class="stat-k">Pedaggio</span><span class="stat-v">${fmtEur(item.c.tollCost)}</span></div>
+              <div><span class="stat-k">Pedaggio</span><span class="stat-v">${item.tollStatus === 'partial' ? 'Parziale ' : ''}${fmtEur(item.c.tollCost)}</span></div>
               <div><span class="stat-k">Carburante</span><span class="stat-v">${fmtEur(item.c.fuelCost)}</span></div>
               <div><span class="stat-k">Distanza</span><span class="stat-v">${item.c.km.toFixed(1)} km</span></div>
               <div><span class="stat-k">Tempo</span><span class="stat-v">${fmtMin(item.c.min)}</span></div>
@@ -5197,7 +5284,7 @@ function routeDetail(parsed) {
             delete r.tollGuruQuotes[item.key];
             renderResults();
           });
-          if (shouldAnimate) {
+          if (shouldAnimate && item.tollStatus !== 'partial') {
             animateEuro(card.querySelector('.strat-total'), item.c.total);
           }
 
@@ -5234,7 +5321,7 @@ function routeDetail(parsed) {
 
         // Carpooling display
         const activeStrat = computed.find((x) => x.key === state.selectedStrategyKey && x.available) || computed[0];
-        $('paxPrice').textContent = fmtEur(activeStrat.c.perPax);
+        $('paxPrice').textContent = fmtEur(activeStrat.c.perPax) + (activeStrat.tollStatus === 'partial' ? ' · parziale' : '');
         $('paxSub').textContent = state.passengers === 1
           ? `Totale su ${activeStrat.title}`
           : `Quota a testa (÷${state.passengers}) su ${activeStrat.title}`;
@@ -5255,7 +5342,7 @@ function routeDetail(parsed) {
                   <span>${esc(b.segName)}</span>
                 </div>
                 <div style="text-align:right; font-weight:800; white-space:nowrap;">
-                  ${b.free ? 'GRATUITA' : `${fmtEur(b.toll * mult)}`}
+              ${b.unknown ? 'N/D' : b.free ? 'GRATUITA' : `${fmtEur(b.toll * mult)}`}
                   <div style="font-size:9.5px; color:var(--text-3); font-weight:600;">${b.isBarrier ? esc(b.operator || 'Tariffa fissa 2026') : `${(b.km * mult).toFixed(1)} km · ${b.free ? '0,00' : b.rate.toFixed(4)} €/km`}</div>
                 </div>
               </div>
@@ -5271,7 +5358,7 @@ function routeDetail(parsed) {
               ${overrideToll !== null ? `<button type="button" class="btn-mini-pill danger" id="btnResetTollOverride">Auto</button>` : ''}
             </div>
             ${r.parsedHw.segments.some(s => s.ref === 'A7' && !s.free) &&
-              r.parsedHw.segments.every(s => s.free || !s.rawToll || s.ref === 'A7') &&
+              r.parsedHw.segments.every(s => s.free || (!s.unknown && (!s.rawToll || s.ref === 'A7'))) &&
               !(r.parsedHw.crossedBarriers || []).length ? `
               <details class="toll-info"><summary>Tariffa ufficiale A7 · 2026</summary>
                 <p>Se il percorso a pedaggio passa solo sulla A7, scegli i caselli effettivi. La tariffa della tabella può variare in caso di interconnessione.</p>
@@ -5293,7 +5380,7 @@ function routeDetail(parsed) {
               <td>${esc(item.title.length > 16 ? item.title.slice(0, 15) + '…' : item.title)}</td>
               <td class="tabular">${dEur === 0 ? '—' : (dEur > 0 ? '+' : '') + fmtEur(dEur)}</td>
               <td class="tabular">${dMin === 0 ? '—' : (dMin > 0 ? '+' : '') + Math.round(dMin) + ' min'}</td>
-              <td class="tabular">${Math.abs(dLit) < 0.05 ? '—' : (dLit > 0 ? '+' : '') + dLit.toFixed(1) + ' L'}</td>
+              <td class="tabular">${Math.abs(dLit) < 0.05 ? '—' : (dLit > 0 ? '+' : '') + dLit.toFixed(1) + ' ' + hw.c.unit}</td>
               <td class="tabular">${item.c.avgKmh.toFixed(0)} km/h</td>
             </tr>
           `;
@@ -5307,8 +5394,8 @@ function routeDetail(parsed) {
           <div class="nerd-grid tabular">
             <div class="nerd-tile">
               <div class="nerd-k">Consumo Reale</div>
-              <div class="nerd-v">${ac.l100.toFixed(2)} L/100</div>
-              <div class="nerd-sub">${ac.kmL.toFixed(1)} km/L · ${ac.liters.toFixed(2)} L totali</div>
+              <div class="nerd-v">${ac.l100.toFixed(2)} ${ac.unit}/100 km</div>
+              <div class="nerd-sub">${ac.unit === 'L' ? ac.kmL.toFixed(1) + ' km/L · ' : ''}${ac.liters.toFixed(2)} ${ac.unit} totali</div>
             </div>
             <div class="nerd-tile">
               <div class="nerd-k">Costo Unitario</div>
@@ -5408,7 +5495,7 @@ function routeDetail(parsed) {
               showToast('Inserisci un importo valido (es. 2.03)');
               return;
             }
-            const k = getRouteOverrideKey(r.origin, r.dest, state.tollClass);
+            const k = routeTollOverrideKey(r);
             state.tollOverrides[k] = +val.toFixed(2);
             safeSet(STORAGE_KEYS.tollOverrides, state.tollOverrides);
             renderResults();
@@ -5418,7 +5505,7 @@ function routeDetail(parsed) {
         const resetOvBtn = $('btnResetTollOverride');
         if (resetOvBtn) {
           resetOvBtn.addEventListener('click', () => {
-            const k = getRouteOverrideKey(r.origin, r.dest, state.tollClass);
+            const k = routeTollOverrideKey(r);
             delete state.tollOverrides[k];
             safeSet(STORAGE_KEYS.tollOverrides, state.tollOverrides);
             renderResults();
@@ -5435,9 +5522,9 @@ function routeDetail(parsed) {
         const v = getActiveVehicle();
         let t = `EcoMove — Stima viaggio\n`;
         t += `${r.origin.label} → ${r.dest.label}${state.roundTrip ? ' (A/R)' : ''}\n`;
-        t += `Auto: ${v.name} (${state.fuelPrice.toFixed(3)} €/L)\n`;
+        t += `Auto: ${v.name} (${state.fuelPrice.toFixed(3)} €/${getEnergyUnit(v)})\n`;
         t += `Strategia: ${activeStrat.title}\n`;
-        t += `Totale: ${fmtEur(activeStrat.c.total)} (Carburante ${fmtEur(activeStrat.c.fuelCost)} + Pedaggio ${fmtEur(activeStrat.c.tollCost)})`;
+        t += `Totale${activeStrat.tollStatus === 'partial' ? ' parziale' : ''}: ${fmtEur(activeStrat.c.total)} (Energia ${fmtEur(activeStrat.c.fuelCost)} + Pedaggio ${fmtEur(activeStrat.c.tollCost)})`;
         if (state.passengers > 1) t += `\nQuota a testa (÷${state.passengers}): ${fmtEur(activeStrat.c.perPax)}`;
         return t;
       }
@@ -5483,13 +5570,14 @@ function routeDetail(parsed) {
         [['vUrb','vUrbConv'],['vExt','vExtConv'],['vAut','vAutConv']].forEach(([i, o]) => {
           const val = parseFloat($(i).value);
           if (!val || val <= 0) { $(o).textContent = '—'; return; }
-          $(o).textContent = state.modalUnit === 'l100'
+          $(o).textContent = state.modalEnergyUnit !== 'L' ? state.modalEnergyUnit + '/100 km' : state.modalUnit === 'l100'
             ? `~${(100 / val).toFixed(1)} km/L`
             : `~${(100 / val).toFixed(1)} L/100`;
         });
       }
 
       function setUnit(u) {
+        if (state.modalEnergyUnit !== 'L' && u === 'kml') return;
         if (state.modalUnit === u) return;
         ['vUrb','vExt','vAut'].forEach((id) => {
           const val = parseFloat($(id).value);
@@ -5498,6 +5586,20 @@ function routeDetail(parsed) {
         state.modalUnit = u;
         $('unitL100').classList.toggle('active', u === 'l100');
         $('unitKmL').classList.toggle('active', u === 'kml');
+        updateConvHints();
+      }
+
+      function syncModalEnergy(clearOnChange) {
+        const unit = getEnergyUnit({fuel: $('vFuel').value});
+        if (clearOnChange && unit !== state.modalEnergyUnit) {
+          ['vUrb','vExt','vAut'].forEach(id => { $(id).value = ''; });
+          state.modalUnit = 'l100';
+        }
+        state.modalEnergyUnit = unit;
+        $('unitL100').textContent = unit + '/100 km';
+        $('unitKmL').style.display = unit === 'L' ? '' : 'none';
+        $('unitL100').classList.toggle('active', state.modalUnit === 'l100');
+        $('unitKmL').classList.toggle('active', state.modalUnit === 'kml');
         updateConvHints();
       }
 
@@ -5512,9 +5614,11 @@ function routeDetail(parsed) {
           $('vPlate').value = v.plate || '';
           $('vFuel').value = v.fuel.split(' ')[0];
           $('vTollClass').value = getVehicleTollClass(v);
-          $('vUrb').value = v.urb;
-          $('vExt').value = v.ext;
-          $('vAut').value = v.aut;
+          const unit = getEnergyUnit(v);
+          const configured = unit === 'L' || v.energyUnit === unit;
+          $('vUrb').value = configured ? v.urb : '';
+          $('vExt').value = configured ? v.ext : '';
+          $('vAut').value = configured ? v.aut : '';
           state.modalColors = { c: v.accent || '#0077B6', c2: v.accent2 || '#06B6D4' };
           $('btnDeleteVehicle').style.display = state.vehicles.length > 1 ? 'inline-flex' : 'none';
         } else {
@@ -5533,7 +5637,7 @@ function routeDetail(parsed) {
         document.querySelectorAll('.swatch').forEach((s) => {
           s.classList.toggle('active', s.dataset.c === state.modalColors.c);
         });
-        updateConvHints();
+        syncModalEnergy(false);
         $('vehicleModal').classList.add('open');
       }
 
@@ -5608,13 +5712,12 @@ function routeDetail(parsed) {
         state.favs = safeGet(STORAGE_KEYS.favs, []);
         state.recents = safeGet(STORAGE_KEYS.recents, []);
         if(!Array.isArray(state.recents))state.recents=[];
-        state.fuelPrice = Number(safeGet(STORAGE_KEYS.fuel, 1.800)) || 1.800;
-        const fuelPrefs = safeGet('ecomove-fuel-model-v1', {});
-        state.fuelMode = fuelPrefs.mode === 'fixed' ? 'fixed' : 'roads';
-        state.fixedL100 = Number(fuelPrefs.l100) >= 0.5 && Number(fuelPrefs.l100) <= 40 ? Number(fuelPrefs.l100) : 4.2;
-        $('fuelFixed').checked = state.fuelMode === 'fixed';
-        $('fuelFixedValue').value = state.fixedL100;
-        $('fuelFixedValue').disabled = state.fuelMode !== 'fixed';
+        const oldPrice = Number(safeGet(STORAGE_KEYS.fuel, 1.800));
+        state.legacyFuelPrice = Number.isFinite(oldPrice) && oldPrice >= 0 ? oldPrice : 1.8;
+        state.legacyFuelPrefs = safeGet('ecomove-fuel-model-v1', {}) || {};
+        state.legacyVehicleId = state.selectedVehicleId;
+        const profiles = safeGet('ecomove-energy-profiles-v1', {});
+        state.energyProfiles = profiles && typeof profiles === 'object' && !Array.isArray(profiles) ? profiles : {};
         state.tollClass = 'A';
         state.tireMode = safeGet(STORAGE_KEYS.tireMode, 'standard') === 'custom' ? 'custom' : 'standard';
         state.tirePressure = Math.max(1.4, Math.min(3.0, Number(safeGet(STORAGE_KEYS.tirePressure, 2.3)) || 2.3));
@@ -5636,7 +5739,8 @@ function routeDetail(parsed) {
         state.roundTrip=Boolean(prefs.roundTrip);state.includeWear=Boolean(prefs.includeWear);
         $('toggleRoundTrip').checked=state.roundTrip;$('toggleWear').checked=state.includeWear;
         document.querySelectorAll('.seg-btn').forEach(b=>b.classList.toggle('active',Number(b.dataset.pax)===state.passengers));
-        $('fuelPriceInput').value = state.fuelPrice.toFixed(3);
+        syncEnergyProfile();
+        saveEnergyProfile();
         $('favDot').classList.toggle('show', state.favs.length > 0);
 
         const syncTireUi = () => {
@@ -5722,21 +5826,24 @@ function routeDetail(parsed) {
         function updateFuelModel() {
           state.fuelMode = $('fuelFixed').checked ? 'fixed' : 'roads';
           const value = Number($('fuelFixedValue').value);
-          if (value >= 0.5 && value <= 40) state.fixedL100 = value;
+          if (value >= 0.1 && value <= 100) state.fixedL100 = value;
+          else $('fuelFixedValue').value = state.fixedL100.toFixed(2);
           $('fuelFixedValue').disabled = state.fuelMode !== 'fixed';
-          safeSet('ecomove-fuel-model-v1', {mode: state.fuelMode, l100: state.fixedL100});
-          if (state.lastResult) renderResults();
+          saveEnergyProfile();
+          if (state.lastResult && state.fuelPrice !== null) renderResults();
         }
         $('fuelFixed').addEventListener('change', updateFuelModel);
         $('fuelFixedValue').addEventListener('change', updateFuelModel);
 
         // Prezzo carburante (inserimento manuale)
         $('fuelPriceInput').addEventListener('input', (e) => {
-          const v = parseFloat(e.target.value);
-          if (v > 0) {
-            state.fuelPrice = v;
-            safeSet(STORAGE_KEYS.fuel, v);
-            if (state.lastResult) renderResults();
+          const v = e.target.value.trim() === '' ? null : Number(e.target.value);
+          state.fuelPrice = Number.isFinite(v) && v >= 0 && v <= 100 ? v : null;
+          saveEnergyProfile();
+          if (state.fuelPrice === null) $('resultsSection').style.display = 'none';
+          else if (state.lastResult) {
+            $('resultsSection').style.display = '';
+            renderResults();
           }
         });
 
@@ -5792,6 +5899,7 @@ function routeDetail(parsed) {
         $('vehicleModal').addEventListener('click', (e) => { if (e.target === $('vehicleModal')) $('vehicleModal').classList.remove('open'); });
         $('unitL100').addEventListener('click', () => setUnit('l100'));
         $('unitKmL').addEventListener('click', () => setUnit('kml'));
+        $('vFuel').addEventListener('change', () => syncModalEnergy(true));
         ['vUrb','vExt','vAut'].forEach((id) => $(id).addEventListener('input', updateConvHints));
         document.querySelectorAll('.swatch').forEach((s) => {
           s.addEventListener('click', () => {
@@ -5818,12 +5926,19 @@ function routeDetail(parsed) {
             plate: $('vPlate').value.trim(),
             power: $('vPlate').value.trim() || $('vFuel').value,
             fuel: $('vFuel').value,
+            energyUnit: getEnergyUnit({fuel: $('vFuel').value}),
             tollClass: $('vTollClass').value === 'B' ? 'B' : 'A',
             urb, ext, aut,
             avg: +((urb + ext + aut) / 3).toFixed(2),
             accent: state.modalColors.c,
             accent2: state.modalColors.c2
           };
+          if (!old || old.fuel !== item.fuel) {
+            state.energyProfiles[id] = {
+              unit: item.energyUnit, mode: 'roads', per100: item.avg, price: null
+            };
+            safeSet('ecomove-energy-profiles-v1', state.energyProfiles);
+          }
           const idx = state.vehicles.findIndex((x) => x.id === id);
           if (idx >= 0) state.vehicles[idx] = item;
           else state.vehicles.push(item);

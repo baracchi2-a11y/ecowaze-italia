@@ -1,8 +1,22 @@
 # EcoMove
 
-**Versione corrente · 24 — Preparazione hosting Node**
+**Versione corrente · 25 — Pedaggi e consumi**
 
 PWA per confrontare percorsi, consumi e costi di viaggio in Italia.
+
+## Novità della versione 25 · 24 dicembre 2026
+
+- Prezzo e consumo medio misurato sono salvati separatamente per ogni veicolo. Nei dettagli avanzati puoi scegliere il consumo misurato oppure i valori per tipo di strada.
+- Per elettrico e metano si usano rispettivamente kWh e kg. Configura i consumi del veicolo e il prezzo della relativa unità prima di calcolare.
+- Il calcolo pondera i consumi sulle distanze per tipo di strada. Il modello di pressione resta una stima e non sostituisce misurazioni reali.
+- Il rilevamento delle barriere richiede una strada compatibile e uno step vicino. Le tariffe mancanti sono indicate come parziali.
+- Per la A21 sono distinte le tariffe ITP e Autovia Padana. Il confine viene stimato dalla posizione della traccia.
+- Un importo manuale è associato alla traccia e alla classe del veicolo. Gli importi salvati nelle versioni precedenti richiedono una nuova conferma.
+- La cache PWA è aggiornata. I test automatici coprono consumi, unità, barriere, tariffe mancanti e importi manuali.
+
+I pedaggi restano stime quando non sono disponibili importi ufficiali per il transito effettivo. Il calcolo non riceve prezzi o tempi da Google Maps. Il ritorno usa il doppio dell'andata e può differire dalla tariffa effettiva nella direzione opposta.
+
+Esegui i test con `npm test`. La copia di questa versione è in [aggiornamenti/v25-pedaggi-consumi](aggiornamenti/v25-pedaggi-consumi/VERSIONE.md).
 
 ## Novità della versione 24 · 24 dicembre 2026
 

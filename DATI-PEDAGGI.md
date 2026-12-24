@@ -38,3 +38,13 @@ Controllare unità monetarie, duplicati, date, direzione e classe. Una coppia se
 
 La matrice A7 attualmente inclusa deriva dalla pubblicazione Milano Serravalle 2026:
 https://www.serravalle.it/uploads/pagine/MATRICE_OD_A7_-_2026-2022_Pedaggi_Delibera_ART.pdf
+
+## Tariffe A21 utilizzate nella versione 25
+
+ITP Torino–Piacenza pubblica 0,08703 €/km per la classe A e 0,08912 €/km per la classe B in pianura. La pagina riporta variazione 2026 dello 0%.
+https://www.itpspa.it/en/section-a21/toll-info/
+
+Autovia Padana pubblica per Piacenza–Brescia e diramazione di Fiorenzuola 0,07968 €/km per A e 0,08156 €/km per B nel 2026.
+https://www.autoviapadana.it/info-pedaggio/
+
+La separazione dei gestori usa la longitudine della traccia vicino a Piacenza. I chilometri geometrici possono differire dai chilometri convenzionali tariffati. Per questo gli importi rimangono stimati. Altri tratti utilizzano i dati disponibili nel codice e non costituiscono una matrice nazionale completa.
