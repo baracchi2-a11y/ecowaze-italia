@@ -1,0 +1,1 @@
+# EcoMove 21 — Costi e consumi trasparenti`n`nData: 24 dicembre 2026`n`nConsumo misurato configurabile, dettaglio costi nei riferimenti e tariffa indicativa A21 ITP aggiornata. Le altre tratte mantengono le stime disponibili. Vedere README.md per fonti e limiti.

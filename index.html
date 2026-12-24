@@ -2292,6 +2292,12 @@
 
       <div class="roundtrip-top toggles-row"><label class="toggle-item"><span class="toggle-text">Andata e ritorno (stima ×2)</span><input id="toggleRoundTrip" class="sr-only" type="checkbox"/><span class="switch"></span></label></div>
       <details class="trip-advanced"><summary>Approfondimento dati</summary>
+        <div class="tire-row">
+          <label><input id="fuelFixed" type="checkbox"/> Usa consumo medio misurato</label>
+          <label class="fuel-label-sub" for="fuelFixedValue">Litri ogni 100 km</label>
+          <input id="fuelFixedValue" class="fuel-input tabular" type="number" min="0.5" max="40" step="0.1" value="4.2" disabled/>
+          <div class="fuel-label-sub">In alternativa vengono usati i consumi del veicolo per tipo di strada, corretti per la pressione.</div>
+        </div>
         <div class="tire-row" aria-label="Pressione pneumatici">
           <div class="tire-top"><div><div class="fuel-label-title">Pressione pneumatici</div><div id="tireImpactHint" class="fuel-label-sub">Standard</div></div></div>
           <div class="tire-pills" role="group" aria-label="Modalità pressione pneumatici"><button id="btnTireStandard" class="class-pill active" type="button">Standard (2,3 bar)</button><button id="btnTireCustom" class="class-pill" type="button">Personalizzata</button></div>
@@ -2390,8 +2396,8 @@
           <div style="grid-column: 1 / -1;">
             <label class="input-label" for="vTollClass">Categoria pedaggio</label>
             <select id="vTollClass" class="select-input">
-              <option value="A">Classe A · Auto / Moto (≤ 1,30 m asse ant.)</option>
-              <option value="B">Classe B · SUV alto / Furgone / Camper (&gt; 1,30 m)</option>
+              <option value="A">Classe A · 2 assi, altezza asse anteriore ≤ 1,30 m</option>
+              <option value="B">Classe B · 2 assi, altezza asse anteriore &gt; 1,30 m</option>
             </select>
           </div>
         </div>
@@ -2884,7 +2890,7 @@
       }
 
       // Tariffa dinamica per singolo step (es. A5 ITP vs SAV vs RAV, A4 SATAP vs Serenissima, A1 appennino)
-      function getStepRate(ref, lat, lon) {
+      function getBaseStepRate(ref, lat, lon) {
         if (!ref) return { rate: 0.07869, segName: 'Rete autostradale' };
         if (/^RA/i.test(ref)) return { rate: 0, free: true, segName: `${ref} (Raccordo gratuito)` };
         if (ref === 'A5') {
@@ -2908,6 +2914,19 @@
         const entry = MOTORWAY_RATES[ref];
         if (!entry) return { rate: 0.082, segName: `${ref} (stima media)` };
         return { rate: entry.rate, free: !!entry.free, segName: entry.name };
+      }
+
+      // Tariffe unitarie pubblicate dai concessionari, IVA inclusa.
+      function getStepRate(ref, lat, lon) {
+        if (ref === 'A21' && lon <= 9.70) return {rate: 0.08703, segName: 'A21 ITP (Torino–Piacenza, pianura)'};
+        return getBaseStepRate(ref, lat, lon);
+      }
+
+      function tollRateB(ref, rate) {
+        if (ref === 'A21' && rate === 0.08703) return 0.08912;
+        if (rate === 0.07869) return 0.08054;
+        if (rate === 0.09315) return 0.09536;
+        return rate * CLASS_B_MULT;
       }
 
       // Catalogo uscite reali sui principali corridoi italiani (per ricalcolo uscita personalizzata)
@@ -3012,6 +3031,8 @@
         tollOverrides: {},
         tireMode: 'standard',
         tirePressure: 2.3,
+        fuelMode: 'roads',
+        fixedL100: 4.2,
         modalUnit: 'l100',
         modalColors: { c: '#0077B6', c2: '#06B6D4' }
       };
@@ -3093,12 +3114,7 @@
       }
 
       function getVehicleTollClass(v) {
-        if (v && (v.tollClass === 'A' || v.tollClass === 'B')) return v.tollClass;
-        const txt = `${(v && v.name) || ''} ${(v && v.power) || ''} ${(v && v.plate) || ''}`;
-        if (/\b(classe\s*b|suv|camper|furgon[ei]|van|ducato|sprinter|transit|daily|boxer|jumper|crafter|master|trafic|vivaro|talento|pickup|pick-up|defender|wrangler|land\s*cruiser|classe\s*g|x5|x7|q7|q8|gle|gls|xc90|cayenne|touareg)\b/i.test(txt)) {
-          return 'B';
-        }
-        return 'A';
+        return v && v.tollClass === 'B' ? 'B' : 'A';
       }
 
       function haversineKm(a, b) {
@@ -4262,13 +4278,14 @@
             }
             return;
           }
-          const segToll = seg.free ? 0 : seg.rawToll * mult;
+          const rateB = tollRateB(seg.ref, seg.rate);
+          const segToll = seg.free ? 0 : seg.rawToll * (tollClass === 'B' && seg.rate > 0 ? rateB / seg.rate : 1);
           sum += segToll;
           breakdown.push({
             ref: seg.ref,
             segName: seg.segName,
             km: seg.km,
-            rate: seg.rate * mult,
+            rate: tollClass === 'B' ? rateB : seg.rate,
             free: !!seg.free,
             toll: segToll
           });
@@ -4772,7 +4789,7 @@ function routeDetail(parsed) {
         const kmA = km * (spec.autPct / 100);
         const baseLiters = (kmU * v.urb + kmE * v.ext + kmA * v.aut) / 100;
         const tire = getTirePressureFactor(spec.urbPct, spec.extPct, spec.autPct);
-        const liters = baseLiters * tire.factor;
+        const liters = state.fuelMode === 'fixed' ? km * state.fixedL100 / 100 : baseLiters * tire.factor;
         const fuelCost = liters * state.fuelPrice;
         const tollCost = spec.toll * mult;
         const wearCost = state.includeWear ? km * 0.08 : 0;
@@ -4785,7 +4802,7 @@ function routeDetail(parsed) {
         return {
           km, min, kmU, kmE, kmA, liters, fuelCost, tollCost, wearCost, total,
           perPax: total / state.passengers, l100, kmL, avgKmh, co2Kg, co2Gkm,
-          tireDeltaPct: tire.deltaPct, tireBar: tire.bar
+          tireDeltaPct: state.fuelMode === 'fixed' ? 0 : tire.deltaPct, tireBar: tire.bar
         };
       }
 
@@ -5077,6 +5094,9 @@ function routeDetail(parsed) {
           const pointsBoxHtml = `
             <div class="route-reference-minimal">
               <details><summary>Riferimenti del percorso (${cps.length})</summary>
+                <p class="fuel-label-sub">${esc(item.desc)}</p>
+                <p class="fuel-label-sub">Carburante ${item.c.liters.toFixed(2)} L × ${state.fuelPrice.toFixed(3)} €/L = ${fmtEur(item.c.fuelCost)} · ${item.c.l100.toFixed(2)} L/100 km. ${state.fuelMode === 'fixed' ? 'Consumo medio misurato, senza correzione pressione.' : 'Consumo stimato per tipo di strada.'}</p>
+                ${(item.breakdown || []).map(b => `<p class="fuel-label-sub">${esc(b.segName || b.ref || '')} · ${fmtEur(b.toll || 0)}${state.roundTrip ? ' (sola andata)' : ''}</p>`).join('')}
                 <div class="route-points-list">
                   ${cps.map((pt,idx)=>`<span class="wp-chip-link"><strong>${idx+1}.</strong> ${esc(pt.label)}</span>`).join('')}
                   <span class="wp-chip-link"><strong>Arrivo:</strong> ${esc(r.dest.title || r.dest.name)}</span>
@@ -5106,7 +5126,6 @@ function routeDetail(parsed) {
               <div><span class="stat-k">Distanza</span><span class="stat-v">${item.c.km.toFixed(1)} km</span></div>
               <div><span class="stat-k">Tempo</span><span class="stat-v">${fmtMin(item.c.min)}</span></div>
             </div>
-            <p class="strat-note">${esc(item.desc)} (${item.c.liters.toFixed(1)} L · ${item.c.kmL.toFixed(1)} km/L${state.tireMode === 'custom' ? ` · ${item.c.tireBar.toFixed(1)} bar` : ''})</p>
             <div class="nav-actions-row">
               <a class="btn-gmaps-full" href="${esc(mapUrl)}" target="_blank" rel="noopener noreferrer">Apri in Google Maps</a>
             </div>
@@ -5507,6 +5526,12 @@ function routeDetail(parsed) {
         state.recents = safeGet(STORAGE_KEYS.recents, []);
         if(!Array.isArray(state.recents))state.recents=[];
         state.fuelPrice = Number(safeGet(STORAGE_KEYS.fuel, 1.800)) || 1.800;
+        const fuelPrefs = safeGet('ecomove-fuel-model-v1', {});
+        state.fuelMode = fuelPrefs.mode === 'fixed' ? 'fixed' : 'roads';
+        state.fixedL100 = Number(fuelPrefs.l100) >= 0.5 && Number(fuelPrefs.l100) <= 40 ? Number(fuelPrefs.l100) : 4.2;
+        $('fuelFixed').checked = state.fuelMode === 'fixed';
+        $('fuelFixedValue').value = state.fixedL100;
+        $('fuelFixedValue').disabled = state.fuelMode !== 'fixed';
         state.tollClass = 'A';
         state.tireMode = safeGet(STORAGE_KEYS.tireMode, 'standard') === 'custom' ? 'custom' : 'standard';
         state.tirePressure = Math.max(1.4, Math.min(3.0, Number(safeGet(STORAGE_KEYS.tirePressure, 2.3)) || 2.3));
@@ -5610,6 +5635,17 @@ function routeDetail(parsed) {
           $('destInput').value = tmpVal;
           tripRevision++; saveTripDraft();
         });
+
+        function updateFuelModel() {
+          state.fuelMode = $('fuelFixed').checked ? 'fixed' : 'roads';
+          const value = Number($('fuelFixedValue').value);
+          if (value >= 0.5 && value <= 40) state.fixedL100 = value;
+          $('fuelFixedValue').disabled = state.fuelMode !== 'fixed';
+          safeSet('ecomove-fuel-model-v1', {mode: state.fuelMode, l100: state.fixedL100});
+          if (state.lastResult) renderResults();
+        }
+        $('fuelFixed').addEventListener('change', updateFuelModel);
+        $('fuelFixedValue').addEventListener('change', updateFuelModel);
 
         // Prezzo carburante (inserimento manuale)
         $('fuelPriceInput').addEventListener('input', (e) => {

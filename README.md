@@ -1,8 +1,27 @@
 # EcoMove
 
-**Versione corrente · 20 — Pedaggi e risultati**
+**Versione corrente · 21 — Costi e consumi trasparenti**
 
 PWA per confrontare percorsi, consumi e costi di viaggio in Italia.
+
+## Novità della versione 21 · 24 dicembre 2026
+
+- In Approfondimento dati si può impostare il consumo medio misurato in L/100 km. In questa modalità il costo è distanza × consumo / 100 × prezzo al litro, senza ulteriori correzioni.
+- Il dettaglio di consumo e pedaggi è raccolto sotto Riferimenti del percorso.
+- Aggiornata la tariffa chilometrica indicativa A21 ITP Torino–Piacenza in pianura per le classi A e B. La classe non viene più dedotta dal nome del veicolo.
+- I tempi provengono dal motore di routing e possono differire da quelli di ViaMichelin o Google Maps, specialmente per traffico, punto di partenza e percorso scelto.
+- I pedaggi restano stime salvo i transiti documentati esplicitamente. La rete nazionale comprende sistemi aperti, chiusi e tariffe diverse per concessionario. Non è disponibile una matrice completa casello–casello per tutte le tratte e classi.
+
+Fonti per le tariffe e il metodo
+
+- [ITP A21, tariffe unitarie](https://www.itpspa.it/en/section-a21/toll-info/) e [comunicato 2026](https://www.itpspa.it/news-a21/comunicato-allutenza-tariffe-2026/).
+- [Autostrade per l’Italia, calcolo del pedaggio](https://www.autostrade.it/it/servizi-al-cliente/pedaggio/come-si-calcola-il-pedaggio).
+
+I chilometri della geometria stradale possono differire da quelli fatturati, che includono anche raccordi e bretelle. Verificare il prezzo finale presso il concessionario. Le classi con più di due assi non sono ancora modellate.
+
+Esempio indicativo per il carburante, 88 km a 4,2 L/100 km e 1,80 €/L danno circa 6,65 €. Il prezzo al litro è modificabile nell'app.
+
+Test automatici con `node --test tests/toll-regression.cjs`. Archivio del rilascio in `aggiornamenti/v21-costi-percorsi/`.
 
 ## Novità della versione 20
 
