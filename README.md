@@ -1,8 +1,18 @@
 # EcoMove
 
-**Versione corrente · 22 — Matrice ufficiale A7**
+**Versione corrente · 23 — Preventivi TollGuru opzionali**
 
 PWA per confrontare percorsi, consumi e costi di viaggio in Italia.
+
+## Novità della versione 23 · 24 dicembre 2026
+
+- Integrazione opzionale con TollGuru sulla geometria del percorso, per veicoli di classe A.
+- Il server Node locale permette di richiedere una seconda stima e ripristinare il calcolo locale. La richiesta è avviata esplicitamente dall'utente.
+- Il parser usa la risposta `route` della API Complete Polyline e gestisce gli importi mancanti senza trasformarli automaticamente in zero.
+- GitHub Pages continua a utilizzare il calcolo locale. Il servizio esterno richiede un account, un piano API e un server. Non sono state eseguite chiamate reali con credenziali.
+- I test automatici includono risposte simulate del fornitore.
+
+Istruzioni in [TOLLGURU.md](TOLLGURU.md). Test con `node --test tests/*.cjs`.
 
 ## Novità della versione 22 · 24 dicembre 2026
 

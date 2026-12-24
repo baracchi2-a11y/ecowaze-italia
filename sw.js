@@ -1,5 +1,5 @@
 /* EcoMove — Service Worker */
-const APP_CACHE = 'ecomove-app-v22';
+const APP_CACHE = 'ecomove-app-v23';
 const API_CACHE = 'ecomove-api-v1';
 
 const APP_SHELL = [
@@ -63,6 +63,7 @@ self.addEventListener('fetch', (event) => {
 
   // Only handle http(s) requests
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+  if (url.pathname.startsWith('/api/tollguru/')) return;
 
   // External geocoding/routing APIs: network-first with runtime cache fallback
   if (API_HOSTS.has(url.hostname)) {

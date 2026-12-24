@@ -3046,6 +3046,7 @@
         tirePressure: 2.3,
         fuelMode: 'roads',
         fixedL100: 4.2,
+        tollGuruAvailable: false,
         modalUnit: 'l100',
         modalColors: { c: '#0077B6', c2: '#06B6D4' }
       };
@@ -5000,7 +5001,14 @@ function routeDetail(parsed) {
           });
         }
 
-        const computed = stratSpecs.map((s) => ({
+        const computed = stratSpecs.map((s) => {
+          const quote = activeTollClass === 'A' && state.selectedExitKey === 'auto' &&
+            !(s.key === 'hw' && overrideToll !== null) ? r.tollGuruQuotes?.[s.key] : null;
+          if (!quote || !s.available) return s;
+          return {...s, toll: quote.amount, tollStatus: 'estimated',
+            breakdown: [{ref:'TG', segName:'Stima TollGuru · ' + quote.payment,
+              operator:'TollGuru', isBarrier:true, free:quote.amount === 0, km:0, rate:0, toll:quote.amount}]};
+        }).map((s) => ({
           ...s,
           c: s.available ? computeCost(v, s) : { km: 0, min: 0, kmU: 0, kmE: 0, kmA: 0, liters: 0, fuelCost: 0, tollCost: 0, wearCost: 0, total: 0, perPax: 0, l100: 0, kmL: 0, avgKmh: 0, co2Kg: 0, co2Gkm: 0, tireDeltaPct: 0, tireBar: 2.3 }
         }));
@@ -5151,9 +5159,44 @@ function routeDetail(parsed) {
               </form><p class="maps-compare-output"></p>
             </details>
             ${pointsBoxHtml}
+            ${state.tollGuruAvailable && state.tollClass === 'A' && state.selectedExitKey === 'auto' &&
+              !(item.key === 'hw' && overrideToll !== null) && parsedForMap?.geometry?.length > 1 ? `
+              <details class="toll-info"><summary>Verifica con TollGuru</summary>
+                <p>Invia la traccia a TollGuru per una seconda stima. Il servizio può consumare crediti API.</p>
+                <button type="button" class="btn-mini-pill btn-tg-quote">Richiedi stima</button>
+                ${r.tollGuruQuotes?.[item.key] ? '<button type="button" class="btn-mini-pill btn-tg-reset">Ripristina stima locale</button>' : ''}
+                <p class="tg-result" aria-live="polite">${r.tollGuruQuotes?.[item.key] ? esc('Stima TollGuru · ' + fmtEur(r.tollGuruQuotes[item.key].amount)) : ''}</p>
+                ${(r.tollGuruQuotes?.[item.key]?.tolls || []).map(t => `<p class="fuel-label-sub">${esc([t.road, t.start?.name, t.end?.name, t.name || t.type].filter(Boolean).join(' · '))}</p>`).join('')}
+              </details>` : ''}
           `;
 
           bindMapsReference(card,parsedForMap,r,item.key);
+          const tgButton = card.querySelector('.btn-tg-quote');
+          if (tgButton) tgButton.addEventListener('click', async () => {
+            tgButton.disabled = true;
+            const output = card.querySelector('.tg-result');
+            output.textContent = 'Richiesta in corso…';
+            try {
+              const response = await fetch('./api/tollguru/quote', {
+                method:'POST', headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({geometry:parsedForMap.geometry, vehicleClass:'A'})
+              });
+              const quote = await response.json();
+              if (!response.ok || quote.currency !== 'EUR' || !Number.isFinite(quote.amount)) throw Error('Preventivo non disponibile');
+              if (state.lastResult !== r) return;
+              r.tollGuruQuotes ||= {};
+              r.tollGuruQuotes[item.key] = quote;
+              renderResults();
+              showToast('Stima TollGuru applicata');
+            } catch {
+              output.textContent = 'Preventivo non disponibile. Resta attiva la stima locale.';
+            } finally { tgButton.disabled = false; }
+          });
+          const tgReset = card.querySelector('.btn-tg-reset');
+          if (tgReset) tgReset.addEventListener('click', () => {
+            delete r.tollGuruQuotes[item.key];
+            renderResults();
+          });
           if (shouldAnimate) {
             animateEuro(card.querySelector('.strat-total'), item.c.total);
           }
@@ -5550,6 +5593,12 @@ function routeDetail(parsed) {
          ===================================================================== */
       function init() {
         initTheme();
+        if (!location.hostname.endsWith('github.io')) {
+          fetch('./api/tollguru/status').then(r => r.ok ? r.json() : null).then(info => {
+            state.tollGuruAvailable = Boolean(info?.available);
+            if (state.tollGuruAvailable && state.lastResult) renderResults();
+          }).catch(() => {});
+        }
         applyFestivalTheme();
         setInterval(applyFestivalTheme, 60000);
         const savedV = safeGet(STORAGE_KEYS.vehicles, null);
