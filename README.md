@@ -1,8 +1,17 @@
 # EcoMove
 
-**Versione corrente · 23 — Preventivi TollGuru opzionali**
+**Versione corrente · 24 — Preparazione hosting Node**
 
 PWA per confrontare percorsi, consumi e costi di viaggio in Italia.
+
+## Novità della versione 24 · 24 dicembre 2026
+
+- Aggiunti package.json e il file render.yaml per avviare EcoMove come servizio Node su Render.
+- Il server usa la porta fornita dall'hosting. TollGuru resta disattivato finché non è configurato un account API.
+- La configurazione è pronta nel repository. Nessun servizio Render è stato creato e nessun preventivo a pagamento è stato richiesto.
+- Il piano gratuito Render è indicato per prove e progetti personali. L'uso continuativo pubblico richiede la valutazione di capacità e costi.
+
+Vedere [TOLLGURU.md](TOLLGURU.md) per i dettagli e [documentazione Render](https://render.com/docs/free) per i limiti del piano.
 
 ## Novità della versione 23 · 24 dicembre 2026
 

@@ -1,4 +1,4 @@
-// Avvio opzionale EcoMove con preventivi TollGuru sulla stessa origine.
+// Avvio EcoMove con preventivi TollGuru sulla stessa origine.
 const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
@@ -54,6 +54,6 @@ function createServer({ apiKey = process.env.TOLLGURU_API_KEY, fetchImpl = globa
 }
 if (require.main === module) {
   const port = Number(process.env.PORT) || 3000;
-  createServer().listen(port, '127.0.0.1', () => console.log('EcoMove disponibile su http://localhost:' + port));
+  createServer().listen(port, () => console.log('EcoMove disponibile sulla porta ' + port));
 }
 module.exports = { createServer };
