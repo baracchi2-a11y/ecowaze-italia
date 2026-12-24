@@ -1,8 +1,22 @@
 # EcoMove
 
-**Versione corrente · 25 — Pedaggi e consumi**
+**Versione corrente · 26 — Confronto percorsi e costi**
 
 PWA per confrontare percorsi, consumi e costi di viaggio in Italia.
+
+## Novità della versione 26 · 24 dicembre 2026
+
+- Confronto dei risultati con Google Maps e ViaMichelin. Nei dettagli di ogni percorso puoi registrare distanza, durata, pedaggi, energia e accessi indicati dalla fonte. Le differenze sono calcolate per la tratta di sola andata, quando applicabile.
+- Per la A4 sono distinte le tariffe indicative dei gestori tra Torino, Novara Est, Milano, Brescia e Padova. Oltre la copertura disponibile il pedaggio resta parziale.
+- Gli step sono ripartiti lungo la geometria per attribuire i chilometri ai gestori. OSRM non certifica l’assenza di pedaggi.
+- Gli accessi urbani confermati si possono aggiungere separatamente per l’intero viaggio. A Milano è disponibile il collegamento al Comune per verificare Area C.
+- La raccomandazione confronta costo e durata usando un valore convenzionale di 13,20 €/ora. Esclude i pedaggi parziali dalla scelta economica.
+- I collegamenti a Google Maps privilegiano punti intermedi coerenti con la traccia disponibile. Maps può comunque ricalcolare il percorso.
+- Aggiornata la cache PWA. Esegui `npm test` per i test automatici.
+
+Il confronto e i limiti sono documentati in [CONFRONTO-STIME.md](CONFRONTO-STIME.md). EcoMove non legge automaticamente i dati privati o i risultati di Google Maps e ViaMichelin. I tempi dei motori pubblici non includono il traffico in tempo reale. Le tariffe geometriche restano stime, anche quando derivano da listini ufficiali.
+
+Archivio del rilascio in [aggiornamenti/v26-confronto-percorsi](aggiornamenti/v26-confronto-percorsi/VERSIONE.md).
 
 ## Novità della versione 25 · 24 dicembre 2026
 

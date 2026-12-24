@@ -48,3 +48,14 @@ Autovia Padana pubblica per Piacenza–Brescia e diramazione di Fiorenzuola 0,07
 https://www.autoviapadana.it/info-pedaggio/
 
 La separazione dei gestori usa la longitudine della traccia vicino a Piacenza. I chilometri geometrici possono differire dai chilometri convenzionali tariffati. Per questo gli importi rimangono stimati. Altri tratti utilizzano i dati disponibili nel codice e non costituiscono una matrice nazionale completa.
+
+## A4 nella versione 26
+
+Per Torino–Novara Est e Novara Est–Milano sono usati i valori SATAP 2026, rispettivamente 0,13794 e 0,14155 €/km per la classe A, 0,14130 e 0,14499 €/km per la B.
+https://www.satapweb.it/info-pedaggio-a4/
+
+Per Milano–Brescia è usata la tariffa ASPI pianura di 0,07869 €/km per A e 0,08054 €/km per B.
+https://www.autostrade.it/documents/10279/42590885/0163BV6_Carta_servizi_Settembre15_1_82.pdf?item=emergenze
+
+Per Brescia–Padova sono utilizzate le componenti pubblicate da A4 Brescia–Padova, con IVA. Le soglie geografiche sono approssimate e non sostituiscono le distanze convenzionali. Oltre Padova la tariffa A4 è indicata come sconosciuta.
+https://www.autobspd.it/documents/d/a4-brescia-padova/a4_carta_servizi26_brochure_ita_dgt_lr-pdf

@@ -2197,7 +2197,7 @@
 .theme-dialog [hidden]{display:none!important}.theme-dialog h2{margin:0;font-size:19px}.theme-dialog label{font-size:13px;font-weight:700}
 .theme-dialog input[type=color]{width:48px;height:32px;vertical-align:middle;border:0;background:transparent}
 .theme-actions{display:flex;justify-content:flex-end;gap:8px}.maps-compare{margin:8px 0}.maps-compare form{display:grid;gap:8px;margin:8px 0}.maps-compare input{width:100%;padding:8px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--text)}
-.maps-compare-output{font-size:12px;color:var(--text-2)}.maps-compare-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.maps-compare-output{font-size:12px;color:var(--text-2);white-space:pre-line}.maps-compare-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 </style></head>
 <body>
   <div class="app-shell">
@@ -2322,11 +2322,20 @@
       <div class="verdict-card">
         <div class="verdict-top">
           <span class="verdict-badge">Consigliata dal calcolo</span>
-          <span class="verdict-live">Analisi Valhalla OSM · 2026</span>
+          <span class="verdict-live" id="verdictSource">Dati percorso</span>
         </div>
         <h2 id="verdictTitle" class="verdict-title">—</h2>
         <p id="verdictDesc" class="verdict-desc">—</p>
       </div>
+
+      <details class="maps-compare" id="tripAccessDetails">
+        <summary>Costi di accesso urbano</summary>
+        <p class="fuel-label-sub" id="accessHint">Aggiungi eventuali ticket ZTL o accessi urbani confermati. Il totale vale per l'intero viaggio e si applica a tutte le alternative.</p>
+        <label class="fuel-label-sub">Accessi per l'intero viaggio (€)
+          <input id="tripAccessCost" type="number" min="0" max="1000" step="0.01" inputmode="decimal" placeholder="Non inserito">
+        </label>
+        <p id="areaCLink" hidden><a href="https://www.comune.milano.it/argomenti/mobilita/area-c" target="_blank" rel="noopener noreferrer">Verifica Area C · Comune di Milano</a></p>
+      </details>
 
       <!-- 3 Strategie -->
       <div id="strategiesContainer" style="display:flex; flex-direction:column; gap:10px;"></div>
@@ -2914,9 +2923,12 @@
           return { rate: 0.083753, segName: 'A5 ITP (Torino–Quincinetto)' };
         }
         if (ref === 'A4') {
-          if (lon <= 9.08) return { rate: 0.138, segName: 'A4 SATAP (Torino–Milano)' };
-          if (lon <= 12.18) return { rate: 0.082, segName: 'A4 Serenissima (MI–VE)' };
-          return { rate: 0.076, segName: 'A4 Alto Adriatico (VE–TS)' };
+          // Confini geografici approssimati dei gestori. Tariffe 2026 IVA inclusa.
+          if (lon < 8.67272) return { rate: 0.13794, segName: 'A4 SATAP (Torino–Novara Est)' };
+          if (lon < 9.06106) return { rate: 0.14155, segName: 'A4 SATAP (Novara Est–Milano)' };
+          if (lon < 10.15) return { rate: 0.07869, segName: 'A4 ASPI (Milano–Brescia)' };
+          if (lon < 11.9248) return { rate: (0.05143 + 0.006) * 1.22, segName: 'A4 Brescia–Padova' };
+          return { rate: 0, unknown: true, segName: 'A4 · tariffa oltre Padova da verificare' };
         }
         if (ref === 'A1') {
           if (lat >= 43.78 && lat <= 44.52) return { rate: 0.09315, segName: 'A1 Appennino (BO–FI)' };
@@ -2941,6 +2953,9 @@
       function tollRateB(ref, rate) {
         if (ref === 'A21' && rate === 0.08703) return 0.08912;
         if (ref === 'A21' && rate === 0.07968) return 0.08156;
+        if (ref === 'A4' && rate === 0.13794) return 0.14130;
+        if (ref === 'A4' && rate === 0.14155) return 0.14499;
+        if (ref === 'A4' && rate === (0.05143 + 0.006) * 1.22) return (0.05271 + 0.006) * 1.22;
         if (rate === 0.07869) return 0.08054;
         if (rate === 0.09315) return 0.09536;
         return rate * CLASS_B_MULT;
@@ -3039,8 +3054,11 @@
         passengers: 1,
         roundTrip: false,
         includeWear: false,
+        accessCost: null,
+        accessCosts: {},
         lastResult: null,
         selectedStrategyKey: 'auto',
+        userSelectedStrategy: false,
         selectedExitKey: 'auto',
         lastAnimatedCalcId: 0,
         calcCounter: 0,
@@ -3185,6 +3203,19 @@
         const s2 = Math.sin(dLon / 2);
         const aa = s1 * s1 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * s2 * s2;
         return R * 2 * Math.atan2(Math.sqrt(aa), Math.sqrt(1 - aa));
+      }
+
+      function scaledShapeParts(coords, distanceKm, fallback) {
+        const parts = [];
+        let length = 0;
+        if (Array.isArray(coords)) for (let i=1; i<coords.length; i++) {
+          const a=coords[i-1], b=coords[i];
+          if (!Array.isArray(a) || !Array.isArray(b) || ![...a.slice(0,2),...b.slice(0,2)].every(Number.isFinite)) continue;
+          const d=haversineKm({lon:a[0],lat:a[1]},{lon:b[0],lat:b[1]});
+          if (d>0) { parts.push({lon:(a[0]+b[0])/2,lat:(a[1]+b[1])/2,d}); length+=d; }
+        }
+        if (!(length>0)) return [{...fallback,km:distanceKm}];
+        return parts.map(p=>({lon:p.lon,lat:p.lat,km:distanceKm*p.d/length}));
       }
 
       function resolveProv(addr) {
@@ -4109,6 +4140,10 @@
 
         const hasAnyTollSignal = parsed.hasTollFlag || parsed.hasTollManeuver || parsed.crossedBarriers.length > 0 || parsed.paidKm > 0.05 || toll > 0 || tollRes.incomplete;
 
+        if (parsed.provider === 'OSRM' && requiredMode === 'toll_free') {
+          return {valid:false,reason:'OSRM non conferma l’assenza di pedaggi',toll,breakdown,tollStatus:'unavailable'};
+        }
+
         if (requiredMode === 'toll_free') {
           if (hasAnyTollSignal) {
             return {
@@ -4123,15 +4158,41 @@
         }
 
         if (toll === 0 && !hasAnyTollSignal) {
-          return { valid: true, reason: '', toll: 0, breakdown, tollStatus: 'free_verified' };
+          return { valid: true, reason: '', toll: 0, breakdown, tollStatus: parsed.provider === 'OSRM' ? 'partial' : 'free_verified' };
         }
         return {
           valid: true,
           reason: '',
           toll,
           breakdown,
-          tollStatus: tollRes.incomplete || toll === 0 ? 'partial' : 'estimated'
+          tollStatus: parsed.provider === 'OSRM' || tollRes.incomplete || toll === 0 ? 'partial' : 'estimated'
         };
+      }
+
+      function osrmNavigationSegments(rt, geometry) {
+        if (!Array.isArray(geometry) || geometry.length<2) return [];
+        let cursor=0;
+        const out=[];
+        const find=(p,start)=>{
+          if(!Array.isArray(p)) return -1;
+          for(let i=start;i<geometry.length;i++)
+            if(Math.abs(geometry[i][0]-p[0])<0.00001 && Math.abs(geometry[i][1]-p[1])<0.00001) return i;
+          return -1;
+        };
+        for(const leg of rt.legs||[]) for(const s of leg.steps||[]) {
+          const coords=s.geometry?.coordinates;
+          if(!Array.isArray(coords)||coords.length<2)continue;
+          const a=find(coords[0],cursor);
+          if(a<0)continue;
+          const b=find(coords[coords.length-1],a+1);
+          if(b<0)continue;
+          cursor=b;
+          const type=s.maneuver?.type||'';
+          const motorway=/\bA\d+[A-Z]?\b/.test(String(s.ref||'')) || /autostrada|motorway/i.test(String(s.name||''));
+          out.push({a,b,km:(s.distance||0)/1000,named:Boolean(s.name||s.ref),motorway,toll:false,
+            blocked:!['continue','new name'].includes(type)});
+        }
+        return out;
       }
 
       // Analizza ogni singolo step OSRM: km reali per tipo strada, autostrada, barriere fisse e rampe
@@ -4187,32 +4248,18 @@
             if ((mwRef || isMotorwayName) && distKm > 0) {
               const refKey = mwRef || 'A';
               refSet.add(refKey);
-              const info = getStepRate(mwRef, lat, lon);
               kmA += distKm;
-              cumHwKm += distKm;
-              hwSteps.push({
-                ref: refKey,
-                segName: info.segName,
-                rate: info.rate,
-                free: !!info.free,
-                unknown: !!info.unknown,
-                km: distKm,
-                lat,
-                lon,
-                cumHwKm
-              });
-              const prev = byRefMap.get(info.segName) || {
-                ref: refKey,
-                segName: info.segName,
-                rate: info.rate,
-                free: !!info.free,
-                unknown: !!info.unknown,
-                km: 0,
-                rawToll: 0
-              };
-              prev.km += distKm;
-              prev.rawToll += info.free ? 0 : (distKm * info.rate);
-              byRefMap.set(info.segName, prev);
+              for (const part of scaledShapeParts(s.geometry?.coordinates, distKm, {lat,lon})) {
+                const info = getStepRate(mwRef, part.lat, part.lon);
+                cumHwKm += part.km;
+                hwSteps.push({ref:refKey,segName:info.segName,rate:info.rate,free:!!info.free,
+                  unknown:!!info.unknown,km:part.km,lat:part.lat,lon:part.lon,cumHwKm});
+                const prev = byRefMap.get(info.segName) || {ref:refKey,segName:info.segName,
+                  rate:info.rate,free:!!info.free,unknown:!!info.unknown,km:0,rawToll:0};
+                prev.km += part.km;
+                prev.rawToll += info.free ? 0 : part.km * info.rate;
+                byRefMap.set(info.segName, prev);
+              }
             } else if (distKm > 0) {
               if (isExtRoad || avgKmh >= 48) {
                 kmE += distKm;
@@ -4271,6 +4318,7 @@
         return {
           provider: 'OSRM',
           geometry: geometryCoords,
+          navSegments: osrmNavigationSegments(rt, geometryCoords),
           instructions: (rt.legs||[]).flatMap(l=>(l.steps||[]).map(s=>({text:[s.name||s.ref||'',s.maneuver?.type||''].filter(Boolean).join(' · '),km:(s.distance||0)/1000}))).filter(s=>s.text),
           roadNames: [...new Set((rt.legs || []).flatMap(l => (l.steps || []).map(s => [s.ref, s.name].filter(Boolean).join(' '))).filter(Boolean))],
           isVerifiedComplete: Boolean(geometryCoords.length >= 2),
@@ -4596,7 +4644,7 @@
             ...collectValhallaTrips(vNoTollSmoothRes)
           ];
 
-          let sourceText = 'Valhalla OSM (verificato)';
+          let sourceText = 'Valhalla OSM · tempi senza traffico in tempo reale';
 
           // Fallback OSRM solo se Valhalla non risponde (OSRM non supporta exclude=motorway sul demo pubblico)
           if (!tollCandidates.length) {
@@ -4604,7 +4652,7 @@
             const hwData = await fetchJson(hwUrl, 6000);
             if (hwData && Array.isArray(hwData.routes) && hwData.routes.length) {
               tollCandidates = hwData.routes.map(parseOsrmRoute).filter(c=>plausibleRoute(c,origin,dest));
-              sourceText = 'OSRM fallback + Tariffe 2026';
+              sourceText = 'OSRM · tempi senza traffico in tempo reale';
             }
           }
 
@@ -4684,6 +4732,7 @@
           state.calcCounter += 1;
           state.selectedExitKey = 'auto';
           state.selectedStrategyKey = 'auto';
+          state.userSelectedStrategy = false;
           state.lastResult = {
             calcId: state.calcCounter,
             origin, dest, refs, sourceText, corridor: corr,
@@ -4699,6 +4748,7 @@
             baseKm, baseMin,
             statsRecorded: false
           };
+          state.accessCost = state.accessCosts[tripAccessKey(state.lastResult)] ?? null;
 
           renderResults();
           const sec = $('resultsSection');
@@ -4757,16 +4807,17 @@ function isItalianPlace(p) { return Boolean(p && Number.isFinite(p.lat) && Numbe
         if(avoid.length)params.set('avoid',avoid.join(','));
         const url=()=> 'https://www.google.com/maps/dir/?'+params;
         const g=parsed?.geometry,segments=parsed?.navSegments,other=comparison?.geometry;
-        if(!Array.isArray(g)||g.length<3||!Array.isArray(segments)||!Array.isArray(other)||other.length<2)return url();
+        if(!Array.isArray(g)||g.length<3||!Array.isArray(segments))return url();
         const d=[0];
         for(let i=1;i<g.length;i++)d.push(d[i-1]+haversineKm({lon:g[i-1][0],lat:g[i-1][1]},{lon:g[i][0],lat:g[i][1]}));
         const total=d[d.length-1],wanted=Math.min(typeof navigator!=='undefined'&&/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?3:9,Math.max(1,Math.ceil(total/12)));
         if(total<4)return url();
-        const comparisonLine=sampleRouteByDistance(other,500);
+        const comparisonLine=Array.isArray(other)&&other.length>=2?sampleRouteByDistance(other,500):null;
         const blocked=segments.filter(s=>s.blocked&&Number.isInteger(s.a)&&Number.isInteger(s.b)&&s.a>=0&&s.b<g.length);
         const candidates=[];
         for(const s of segments){
           if((s.blocked&&!(s.motorway&&s.toll&&s.km>=3))||!s.named||s.km<0.35||!Number.isInteger(s.a)||!Number.isInteger(s.b))continue;
+          if(!comparisonLine && s.motorway)continue;
           if(s.motorway && (avoidTolls||avoidHighways||!s.toll||s.km<3))continue;
           const a=Math.max(0,s.a),b=Math.min(g.length-1,s.b);if(b<=a+1)continue;
           for(const fraction of [0.35,0.65]){
@@ -4776,8 +4827,8 @@ function isItalianPlace(p) { return Boolean(p && Number.isFinite(p.lat) && Numbe
             if(s.motorway&&(d[idx]-d[a]<1.3||d[b]-d[idx]<1.3||total-d[idx]<3))continue;
             if(blocked.some(x=>Math.abs(d[idx]-d[x.a])<(s.motorway?0.9:0.45)))continue;
             const p={lon:g[idx][0],lat:g[idx][1]};
-            const separation=minDistPointToPolylineKm(p,comparisonLine).distKm;
-            if(separation<Math.max(0.35,Math.min(1.2,total*0.015)))continue;
+            const separation=comparisonLine?minDistPointToPolylineKm(p,comparisonLine).distKm:1;
+            if(comparisonLine && separation<Math.max(0.35,Math.min(1.2,total*0.015)))continue;
             let ambiguous=false;const stride=Math.max(1,Math.floor(g.length/1200));
             for(let j=0;j<g.length;j+=stride){
               if(Math.abs(d[j]-d[idx])>2&&haversineKm(p,{lon:g[j][0],lat:g[j][1]})<0.18){ambiguous=true;break;}
@@ -4809,7 +4860,7 @@ function routeDetail(parsed) {
   const minX=xs.reduce((a,b)=>Math.min(a,b),Infinity), maxX=xs.reduce((a,b)=>Math.max(a,b),-Infinity), minY=ys.reduce((a,b)=>Math.min(a,b),Infinity), maxY=ys.reduce((a,b)=>Math.max(a,b),-Infinity);
   const scale=Math.min(280/Math.max(0.00001,(maxX-minX)*Math.cos((minY+maxY)*Math.PI/360)), 140/Math.max(0.00001,maxY-minY));
   const cos=Math.cos((minY+maxY)*Math.PI/360);
-  const pts=g.map(p=>[10+(p[0]-minX)*cos*scale,150-(p[1]-minY)*scale].map(n=>n.toFixed(2)).join(',')).join(' ');
+  const pts=sampleRouteByDistance(g,Math.min(300,g.length)).map(p=>[10+(p[0]-minX)*cos*scale,150-(p[1]-minY)*scale].map(n=>n.toFixed(2)).join(',')).join(' ');
   const names=(parsed.roadNames || []).map(esc).join(' → ');
   const steps=(parsed.instructions||[]).map(s=>'<li>'+esc(s.text)+' <small>('+s.km.toFixed(2)+' km)</small></li>').join('');
   return '<details class=route-points-box><summary>Geometria e strade del percorso</summary><svg role=img aria-label="Traccia del percorso" viewBox="0 0 300 160" style="width:100%;max-height:200px"><polyline points="'+pts+'" fill=none stroke=currentColor stroke-width=2 stroke-linejoin=round /></svg><p>'+ (names || 'Nomi strade non disponibili') +'</p><small>Traccia fornita dal motore di routing. Il navigatore esterno può ricalcolare il tragitto.</small>'+(steps?'<h4>Indicazioni del motore</h4><ol class=route-instructions>'+steps+'</ol>':'')+'</details>';
@@ -4842,26 +4893,39 @@ function routeDetail(parsed) {
         for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);
         return (hash>>>0).toString(16);
       }
-      function bindMapsReference(card,parsed,r,key) {
+      function bindMapsReference(card,parsed,r,key,cost,tollStatus) {
         const form=card.querySelector('.maps-reference-form');if(!form||!parsed)return;
-        const id=mapsReferenceKey(parsed,r,key), storage='ecomove-maps-references-v1';
-        const km=form.elements.km,minutes=form.elements.minutes,output=card.querySelector('.maps-compare-output');
+        const base=mapsReferenceKey(parsed,r,key), storage='ecomove-maps-references-v1';
+        const {km,minutes,provider,toll,fuel,access}=form.elements, output=card.querySelector('.maps-compare-output');
+        const vehicleId=getActiveVehicle().id;
+        const id=()=>[base,vehicleId,provider.value].join(':');
         const read=()=>{const v=safeGet(storage,[]);return Array.isArray(v)?v:[];};
+        const optional=el=>el.value.trim()===''?null:Number(el.value);
+        const signed=n=>(n>0?'+':'')+n.toLocaleString('it-IT',{maximumFractionDigits:2});
         function show(ref){
-          if(!ref){output.textContent='Nessun dato Google Maps inserito.';return;}
-          km.value=ref.km;minutes.value=ref.minutes;
-          const signed=n=>(n>0?'+':'')+n.toLocaleString('it-IT',{maximumFractionDigits:1});
-          output.textContent='Google Maps inserito: '+ref.km.toLocaleString('it-IT')+' km · '+ref.minutes+' min. Differenza rispetto al motore: '+signed(ref.km-parsed.km)+' km, '+signed(ref.minutes-parsed.min)+' min.';
+          km.value=ref?.km ?? '';minutes.value=ref?.minutes ?? '';
+          toll.value=ref?.toll ?? '';fuel.value=ref?.fuel ?? '';access.value=ref?.access ?? '';
+          if(!ref){output.textContent='Nessun confronto salvato per questa fonte.';return;}
+          const mult=state.roundTrip?2:1;
+          const lines=['Differenza fonte − EcoMove · '+signed(ref.km-parsed.km)+' km · '+signed(ref.minutes-parsed.min)+' min'];
+          if(Number.isFinite(ref.toll) && tollStatus!=='partial') lines.push('Pedaggi '+signed(ref.toll-cost.tollCost/mult)+' €');
+          if(Number.isFinite(ref.fuel)) lines.push('Energia '+signed(ref.fuel-cost.fuelCost/mult)+' €');
+          if(Number.isFinite(ref.access) && !state.roundTrip) lines.push('Accessi '+signed(ref.access-cost.accessCost)+' €');
+          output.textContent=lines.join(' · ')+'\nI percorsi delle due fonti possono essere diversi.';
         }
-        show(read().find(x=>x.id===id));
+        const lookup=()=>read().find(x=>x.id===id()) || (provider.value==='Google Maps'?read().find(x=>x.id===base):null);
+        show(lookup());
+        provider.addEventListener('change',()=>show(lookup()));
         form.addEventListener('submit',e=>{
           e.preventDefault();const k=Number(km.value),m=Number(minutes.value);
-          if(!Number.isFinite(k)||!Number.isFinite(m)||k<=0||m<=0)return;
-          const ref={id,km:k,minutes:m,ts:Date.now()};
-          safeSet(storage,[ref,...read().filter(x=>x.id!==id)].slice(0,40));show(ref);
+          const values=[optional(toll),optional(fuel),optional(access)];
+          if(!Number.isFinite(k)||!Number.isFinite(m)||k<=0||m<=0||
+            values.some(x=>x!==null&&(!Number.isFinite(x)||x<0)))return;
+          const ref={id:id(),km:k,minutes:m,toll:values[0],fuel:values[1],access:values[2],ts:Date.now()};
+          safeSet(storage,[ref,...read().filter(x=>x.id!==id()&&!(provider.value==='Google Maps'&&x.id===base))].slice(0,80));show(ref);
         });
         form.querySelector('.clear-maps-reference').addEventListener('click',()=>{
-          safeSet(storage,read().filter(x=>x.id!==id));km.value='';minutes.value='';show(null);
+          safeSet(storage,read().filter(x=>x.id!==id()&&!(provider.value==='Google Maps'&&x.id===base)));show(null);
         });
       }
 
@@ -4880,17 +4944,30 @@ function routeDetail(parsed) {
         const fuelCost = liters * state.fuelPrice;
         const tollCost = spec.toll * mult;
         const wearCost = state.includeWear ? km * 0.08 : 0;
-        const total = fuelCost + tollCost + wearCost;
+        const accessCost = Number.isFinite(state.accessCost) && state.accessCost >= 0 ? state.accessCost : 0;
+        const total = fuelCost + tollCost + wearCost + accessCost;
         const l100 = km > 0 ? (liters / km) * 100 : 0;
         const kmL = liters > 0 ? (km / liters) : 0;
         const avgKmh = min > 0 ? (km / (min / 60)) : 0;
         const co2Kg = liters * getCo2Factor(v.fuel);
         const co2Gkm = km > 0 ? (co2Kg * 1000) / km : 0;
         return {
-          km, min, kmU, kmE, kmA, liters, unit: getEnergyUnit(v), fuelCost, tollCost, wearCost, total,
+          km, min, kmU, kmE, kmA, liters, unit: getEnergyUnit(v), fuelCost, tollCost, wearCost, accessCost, total,
           perPax: total / state.passengers, l100, kmL, avgKmh, co2Kg, co2Gkm,
           tireDeltaPct: state.fuelMode === 'fixed' ? 0 : tire.deltaPct, tireBar: tire.bar
         };
+      }
+
+      function chooseEconomicRoute(options, euroPerMinute = 0.22) {
+        return options.filter(x => x.available && !['partial','unavailable'].includes(x.tollStatus) &&
+          Number.isFinite(x.c?.total) && Number.isFinite(x.c?.min) && x.c.min > 0)
+          .slice().sort((a,b) => (a.c.total + euroPerMinute*a.c.min) -
+            (b.c.total + euroPerMinute*b.c.min) || a.c.min-b.c.min || a.c.total-b.c.total)[0] || null;
+      }
+
+      function tripAccessKey(r) {
+        if (!r?.origin || !r?.dest) return '';
+        return [r.origin.lat,r.origin.lon,r.dest.lat,r.dest.lon].map(n=>Number(n).toFixed(4)).join('|');
       }
 
       function buildGoogleMapsUrl(origin, dest, waypoints, avoidTolls) {
@@ -4966,6 +5043,11 @@ function routeDetail(parsed) {
           return;
         }
         $('resultsSection').style.display = 'flex';
+        $('tripAccessCost').value = state.accessCost === null ? '' : state.accessCost;
+        const nearMilan = haversineKm(r.dest,{lat:45.4642,lon:9.1900}) < 3;
+        $('areaCLink').hidden = !nearMilan;
+        $('accessHint').textContent = (nearMilan ? 'Arrivo vicino al centro di Milano. Verifica Area C, orari ed esenzioni. ' : '') +
+          'Inserisci eventuali accessi urbani confermati per l’intero viaggio. Il costo si applica a tutte le alternative.';
 
         // Ricalcola pedaggio HW dinamicamente in base alla categoria veicolo o ricevuta reale salvata
         const activeTollClass = getVehicleTollClass(v);
@@ -5095,48 +5177,28 @@ function routeDetail(parsed) {
           c: s.available ? computeCost(v, s) : { km: 0, min: 0, kmU: 0, kmE: 0, kmA: 0, liters: 0, fuelCost: 0, tollCost: 0, wearCost: 0, total: 0, perPax: 0, l100: 0, kmL: 0, avgKmh: 0, co2Kg: 0, co2Gkm: 0, tireDeltaPct: 0, tireBar: 2.3 }
         }));
         const hw = computed[0];
-        const fr = computed.find((x) => x.key === 'free' && x.available) || null;
-        const mx = computed.find((x) => x.key === 'mixed' && x.available && x.tollStatus !== 'partial') || null;
 
-        // Algoritmo decisione automatica (soglia valore del tempo: 0,22 €/min = ~13,20 €/h)
-        const saveEuro = fr ? (hw.c.total - fr.c.total) : 0;
-        const extraMin = fr ? Math.max(1, fr.c.min - hw.c.min) : 0;
-        const eurPerMin = (fr && extraMin > 0) ? (saveEuro / extraMin) : 0;
-
-        let bestKey = 'hw';
-        let verdictTitle = hw.title;
-        let verdictDesc = '';
-
-        if (hw.tollStatus === 'partial') {
-          bestKey = fr ? 'free' : 'hw';
-          verdictTitle = fr ? 'Senza Pedaggi' : 'Pedaggio incompleto';
-          verdictDesc = 'Per il percorso principale mancano alcune tariffe. Il totale indicato è parziale.';
-        } else if (hw.c.tollCost <= 0.1) {
-          bestKey = 'hw';
-          verdictTitle = 'Percorso Diretto (Gratuito)';
-          verdictDesc = `Nessun pedaggio verificato su questa tratta (${fmtEur(hw.c.fuelCost)} di carburante con la ${v.name}).`;
-        } else if (fr && saveEuro > 0 && (extraMin < 6 || eurPerMin > 0.35)) {
-          bestKey = 'free';
-          verdictTitle = 'Senza Pedaggi';
-          verdictDesc = `Evitando i pedaggi risparmi ${fmtEur(saveEuro)} con ~${Math.round(extraMin)} min in più (${fmtEur(eurPerMin)}/min).`;
-        } else if (mx && mx.c.total < hw.c.total && (hw.c.total - mx.c.total) / Math.max(1, mx.c.min - hw.c.min) >= 0.22) {
-          bestKey = 'mixed';
-          verdictTitle = mx.title;
-          verdictDesc = `Alternativa reale conveniente: ${fmtEur(mx.c.total)} totali rispetto a ${fmtEur(hw.c.total)}.`;
-        } else {
-          bestKey = 'hw';
-          verdictTitle = hw.title;
-          verdictDesc = fr
-            ? `Il pedaggio (${fmtEur(hw.c.tollCost)}) costa ${fmtEur(eurPerMin)} per minuto risparmiato (~${Math.round(extraMin)} min in meno rispetto al percorso senza pedaggi).`
-            : `Percorso principale con pedaggio (${fmtEur(hw.c.tollCost)}): nessuna alternativa 100% senza pedaggi verificata.`;
+        const recommended = chooseEconomicRoute(computed);
+        const bestKey = recommended?.key || 'hw';
+        const verdictTitle = recommended ? recommended.title : 'Costi incompleti';
+        let verdictDesc = recommended
+          ? 'Confronto tra costo stimato e tempo, valutato a 13,20 €/ora.'
+          : 'Mancano tariffe per confrontare i costi complessivi.';
+        if (hw.tollStatus === 'partial') verdictDesc += ' Il costo del percorso principale è parziale.';
+        if (state.accessCost === null) verdictDesc += ' Accessi urbani non inclusi.';
+        if (recommended && recommended.key !== 'hw' && hw.tollStatus !== 'partial') {
+          const deltaCost = recommended.c.total - hw.c.total;
+          const deltaTime = recommended.c.min - hw.c.min;
+          verdictDesc += ` Rispetto al principale: ${deltaCost >= 0 ? '+' : '−'}${fmtEur(Math.abs(deltaCost))}, ${deltaTime >= 0 ? '+' : '−'}${Math.round(Math.abs(deltaTime))} min.`;
         }
 
-        if (state.selectedStrategyKey === 'auto' || !computed.some((x) => x.key === state.selectedStrategyKey && x.available)) {
+        if (!state.userSelectedStrategy || !computed.some((x) => x.key === state.selectedStrategyKey && x.available)) {
           state.selectedStrategyKey = bestKey;
         }
 
         $('verdictTitle').textContent = verdictTitle;
         $('verdictDesc').textContent = verdictDesc;
+        $('verdictSource').textContent = r.sourceText || 'Dati percorso';
 
         // Registra statistiche locali una sola volta per calcolo
         const bestStrat = computed.find((x) => x.key === bestKey) || hw;
@@ -5210,6 +5272,7 @@ function routeDetail(parsed) {
                   <span class="wp-chip-link"><strong>Arrivo:</strong> ${esc(r.dest.title || r.dest.name)}</span>
                 </div>
                 ${cps.length ? `<button type="button" class="btn-mini-pill btn-copy-pts">Copia punti</button>` : ''}
+                ${routeDetail(parsedForMap)}
               </details>
               <button type="button" class="btn-mini-pill primary btn-save-route">Salva</button>
             </div>
@@ -5233,15 +5296,21 @@ function routeDetail(parsed) {
               <div><span class="stat-k">Carburante</span><span class="stat-v">${fmtEur(item.c.fuelCost)}</span></div>
               <div><span class="stat-k">Distanza</span><span class="stat-v">${item.c.km.toFixed(1)} km</span></div>
               <div><span class="stat-k">Tempo</span><span class="stat-v">${fmtMin(item.c.min)}</span></div>
+              ${item.c.accessCost > 0 ? `<div><span class="stat-k">Accessi urbani</span><span class="stat-v">${fmtEur(item.c.accessCost)}</span></div>` : ''}
             </div>
             <div class="nav-actions-row">
               <a class="btn-gmaps-full" href="${esc(mapUrl)}" target="_blank" rel="noopener noreferrer">Apri in Google Maps</a>
             </div>
-            <details class="maps-compare"><summary>Confronta dati Google Maps</summary>
-              <p class="fuel-label-sub">Inserisci i dati di sola andata mostrati da Maps. Il confronto resta su questo dispositivo e non modifica i costi calcolati.</p>
+            <details class="maps-compare"><summary>Confronta Google Maps e ViaMichelin</summary>
+              <p class="fuel-label-sub">Inserisci i dati di sola andata per gli stessi punti. Separa pedaggi, energia e accessi urbani. Il confronto resta sul dispositivo.</p>
+              <a href="https://www.viamichelin.com/routes" target="_blank" rel="noopener noreferrer">Apri ViaMichelin</a>
               <form class="maps-reference-form">
+                <label>Fonte <select name="provider" class="select-input"><option>Google Maps</option><option>ViaMichelin</option><option>Altro</option></select></label>
                 <div class="maps-compare-fields"><label>Chilometri <input name="km" type="number" min="0.01" step="any" required inputmode="decimal"/></label>
-                <label>Minuti <input name="minutes" type="number" min="0.01" step="any" required inputmode="decimal"/></label></div>
+                <label>Minuti <input name="minutes" type="number" min="0.01" step="any" required inputmode="decimal"/></label>
+                <label>Pedaggi € <input name="toll" type="number" min="0" step="0.01" inputmode="decimal"/></label>
+                <label>Energia € <input name="fuel" type="number" min="0" step="0.01" inputmode="decimal"/></label>
+                <label>Accessi € <input name="access" type="number" min="0" step="0.01" inputmode="decimal"/></label></div>
                 <div class="theme-actions"><button type="button" class="btn-soft clear-maps-reference">Cancella</button><button type="submit" class="btn-soft accent-outline">Salva confronto</button></div>
               </form><p class="maps-compare-output"></p>
             </details>
@@ -5257,7 +5326,7 @@ function routeDetail(parsed) {
               </details>` : ''}
           `;
 
-          bindMapsReference(card,parsedForMap,r,item.key);
+          bindMapsReference(card,parsedForMap,r,item.key,item.c,item.tollStatus);
           const tgButton = card.querySelector('.btn-tg-quote');
           if (tgButton) tgButton.addEventListener('click', async () => {
             tgButton.disabled = true;
@@ -5291,6 +5360,7 @@ function routeDetail(parsed) {
           card.addEventListener('click', (e) => {
             if (e.target.closest('a,button,select,input,label,details,.google-planner')) return;
             state.selectedStrategyKey = item.key;
+            state.userSelectedStrategy = true;
             renderResults();
           });
 
@@ -5378,7 +5448,7 @@ function routeDetail(parsed) {
           return `
             <tr>
               <td>${esc(item.title.length > 16 ? item.title.slice(0, 15) + '…' : item.title)}</td>
-              <td class="tabular">${dEur === 0 ? '—' : (dEur > 0 ? '+' : '') + fmtEur(dEur)}</td>
+              <td class="tabular">${[item.tollStatus,hw.tollStatus].includes('partial') || dEur === 0 ? '—' : (dEur > 0 ? '+' : '') + fmtEur(dEur)}</td>
               <td class="tabular">${dMin === 0 ? '—' : (dMin > 0 ? '+' : '') + Math.round(dMin) + ' min'}</td>
               <td class="tabular">${Math.abs(dLit) < 0.05 ? '—' : (dLit > 0 ? '+' : '') + dLit.toFixed(1) + ' ' + hw.c.unit}</td>
               <td class="tabular">${item.c.avgKmh.toFixed(0)} km/h</td>
@@ -5437,15 +5507,15 @@ function routeDetail(parsed) {
           <div class="cmp-table-wrap">
             <table class="cmp-table">
               <thead>
-                <tr><th>Strategia</th><th>Δ€</th><th>Δmin</th><th>ΔL</th><th>Media</th></tr>
+                <tr><th>Strategia</th><th>Δ€</th><th>Δmin</th><th>Δ${hw.c.unit}</th><th>Media</th></tr>
               </thead>
               <tbody>${cmpRows}</tbody>
             </table>
           </div>
 
           <div class="transp-code tabular" style="margin-top:10px;">
-            <strong>Valore del tempo:</strong> soglia 0,22 €/min (~13,20 €/h).<br>
-            Risparmio evitando autostrada: <strong>${fmtEur(saveEuro)}</strong> in ~${Math.round(extraMin)} min extra → <strong>${fmtEur(eurPerMin)}/min</strong> (${fmtEur(eurPerMin * 60)}/h).<br>
+            <strong>Valore del tempo:</strong> 0,22 €/min (13,20 €/h).<br>
+            La raccomandazione confronta costo totale e tempo. I pedaggi parziali sono esclusi dal confronto.<br>
             Coord. partenza: ${r.origin.lat.toFixed(5)}, ${r.origin.lon.toFixed(5)} · Arrivo: ${r.dest.lat.toFixed(5)}, ${r.dest.lon.toFixed(5)}
           </div>
 
@@ -5524,7 +5594,11 @@ function routeDetail(parsed) {
         t += `${r.origin.label} → ${r.dest.label}${state.roundTrip ? ' (A/R)' : ''}\n`;
         t += `Auto: ${v.name} (${state.fuelPrice.toFixed(3)} €/${getEnergyUnit(v)})\n`;
         t += `Strategia: ${activeStrat.title}\n`;
-        t += `Totale${activeStrat.tollStatus === 'partial' ? ' parziale' : ''}: ${fmtEur(activeStrat.c.total)} (Energia ${fmtEur(activeStrat.c.fuelCost)} + Pedaggio ${fmtEur(activeStrat.c.tollCost)})`;
+        const c = activeStrat.c;
+        const costs = [`Energia ${fmtEur(c.fuelCost)}`, `Pedaggio ${fmtEur(c.tollCost)}`];
+        if (c.wearCost > 0) costs.push(`Usura ${fmtEur(c.wearCost)}`);
+        if (c.accessCost > 0) costs.push(`Accessi ${fmtEur(c.accessCost)}`);
+        t += `Totale${activeStrat.tollStatus === 'partial' ? ' parziale' : ''}: ${fmtEur(c.total)} (${costs.join(' + ')})`;
         if (state.passengers > 1) t += `\nQuota a testa (÷${state.passengers}): ${fmtEur(activeStrat.c.perPax)}`;
         return t;
       }
@@ -5735,6 +5809,22 @@ function routeDetail(parsed) {
           };
         }
         const prefs=safeGet('ecomove-trip-options-v1',{});
+        const accessCosts = safeGet('ecomove-access-costs-v1', {});
+        state.accessCosts = accessCosts && typeof accessCosts === 'object' && !Array.isArray(accessCosts) ? accessCosts : {};
+        $('tripAccessCost').addEventListener('change', e => {
+          if (!state.lastResult) return;
+          const key = tripAccessKey(state.lastResult);
+          const val = e.target.value.trim() === '' ? null : Number(e.target.value);
+          if (val !== null && (!Number.isFinite(val) || val < 0 || val > 1000)) {
+            e.target.value = state.accessCost ?? '';
+            return;
+          }
+          state.accessCost = val;
+          if (val === null) delete state.accessCosts[key];
+          else state.accessCosts[key] = val;
+          safeSet('ecomove-access-costs-v1', state.accessCosts);
+          renderResults();
+        });
         state.passengers=Math.min(5,Math.max(1,Number(prefs.passengers)||1));
         state.roundTrip=Boolean(prefs.roundTrip);state.includeWear=Boolean(prefs.includeWear);
         $('toggleRoundTrip').checked=state.roundTrip;$('toggleWear').checked=state.includeWear;
