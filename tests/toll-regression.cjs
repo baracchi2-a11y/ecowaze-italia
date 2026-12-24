@@ -14,7 +14,7 @@ const context = vm.createContext({
 });
 const script = html.split('<script>')[1].split('</script>')[0].replace(
   "document.addEventListener('DOMContentLoaded', init);",
-  'globalThis.tolls={extractMotorwayRef,documentedTollForRoute,computeTollFromSegments,getStepRate,tollRateB,computeCost,state,getVehicleTollClass};'
+  'globalThis.tolls={extractMotorwayRef,documentedTollForRoute,computeTollFromSegments,getStepRate,tollRateB,computeCost,state,getVehicleTollClass,a7Quote,A7_MATRIX};'
 );
 vm.runInContext(script, context);
 const tolls = context.tolls;
@@ -53,4 +53,17 @@ test('consumo misurato e andata e ritorno',()=>{
   const c=tolls.computeCost({urb:6,ext:5,aut:8,fuel:'benzina'},{km:88,min:104,toll:6.7,urbPct:0,extPct:0,autPct:100});
   assert.ok(Math.abs(c.fuelCost-13.3056)<1e-8);
   assert.equal(c.tollCost,13.4);
+});
+test('matrice ufficiale A7 2026',()=>{
+  assert.equal(tolls.a7Quote(0,7,'A'),6.7);
+  assert.equal(tolls.a7Quote(7,0,'B'),6.8);
+  assert.equal(tolls.a7Quote(4,5,'A'),0.4);
+  assert.equal(tolls.a7Quote(0,7,'5'),16.2);
+  assert.equal(tolls.a7Quote('',7,'A'),null);
+  assert.equal(tolls.a7Quote(3,3,'A'),null);
+  assert.equal(tolls.a7Quote(0,8,'A'),null);
+  for(const rows of Object.values(tolls.A7_MATRIX)){
+    assert.equal(rows.length,7);
+    rows.forEach((row,i)=>assert.equal(row.length,i+1));
+  }
 });

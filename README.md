@@ -1,8 +1,19 @@
 # EcoMove
 
-**Versione corrente · 21 — Costi e consumi trasparenti**
+**Versione corrente · 22 — Matrice ufficiale A7**
 
 PWA per confrontare percorsi, consumi e costi di viaggio in Italia.
+
+## Novità della versione 22 · 24 dicembre 2026
+
+- Integrata la matrice Milano Serravalle A7 del 1° gennaio 2026 per le classi A, B, 3, 4 e 5. Il calcolo del veicolo nell'app usa attualmente A e B.
+- Quando il percorso principale rileva solo pedaggi A7, in Statistiche Nerd è disponibile la consultazione dei caselli. Selezionare ingresso e uscita effettivi, calcolare la tariffa e confermare con Salva €.
+- La tariffa della matrice si riferisce alla A7. Le percorrenze interconnesse possono avere arrotondamenti diversi. La scelta dei caselli è manuale e va verificata.
+- La delibera ART 91/2024, misura 3.2, prevede dati aperti sui pedaggi per ingresso, uscita e classe. Non è stata individuata una singola matrice nazionale completa e aggiornata.
+
+Fonti [Matrice A7 2026](https://www.serravalle.it/uploads/pagine/MATRICE_OD_A7_-_2026-2022_Pedaggi_Delibera_ART.pdf) e [delibera ART 91/2024](https://www.autorita-trasporti.it/wp-content/uploads/2024/06/All.-A-delibera-n.-91_2024_signed.pdf).
+
+Per la raccolta delle altre matrici e i criteri di verifica vedere [Dati pedaggi](DATI-PEDAGGI.md).
 
 ## Novità della versione 21 · 24 dicembre 2026
 

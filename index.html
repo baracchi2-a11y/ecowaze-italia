@@ -2513,7 +2513,7 @@
         </table>
         <p style="margin-top:6px;">Nel dettaglio pedaggio puoi anche salvare il <strong>pedaggio reale da ricevuta</strong> (Telepass / UnipolMove / casello): l'importo esatto viene memorizzato solo sul tuo dispositivo per quella tratta.</p>
         <div class="info-note">
-          ⚠️ Trasparenza: i gestori autostradali italiani (ASPI, ITP, SATAP, SAV, SITAF, ecc.) non espongono API pubbliche gratuite casello-per-casello interrogabili da un'app statica senza server backend. Combiniamo barriere ufficiali 2026 + tariffe chilometriche dei concessionari; per eventuali sconti o caselli particolari puoi inserire il pedaggio reale esatto dalla schermata risultati.
+          Per la A7 è disponibile una matrice ufficiale 2026 consultabile in Statistiche Nerd. Le altre tratte usano le tariffe e le barriere disponibili, con possibili differenze rispetto al pedaggio effettivo. Puoi confermare un importo dalla schermata risultati.
         </div>
       </div>
 
@@ -2887,6 +2887,19 @@
         }
         crossed.sort((a, b) => a.segIdx - b.segIdx);
         return crossed;
+      }
+
+      // Matrice ufficiale Milano Serravalle 01/01/2026, A7. Coppie triangolari.
+      const A7_STATIONS = ['Milano','Binasco','Bereguardo','Gropello C.','Casei Gerola','Castelnuovo S.','Tortona','Serravalle S.'];
+      const A7_MATRIX = {"3":[[2.1],[3.9,2],[4,2,1.7],[5.8,3.8,3.5,1.9],[6.3,4.3,4,2.4,0.6],[7.1,5.2,4.9,3.3,1.4,1],[9.2,7.2,6.9,5.3,3.5,3,2.1]],"4":[[3.1],[5.8,3],[6,3,2.6],[8.7,5.8,5.3,2.9],[9.4,6.5,6.1,3.6,0.9],[10.7,7.8,7.4,4.9,2.2,1.4],[13.8,10.8,10.4,7.9,5.2,4.5,3.2]],"5":[[3.7],[6.9,3.6],[7.1,3.6,3.1],[10.3,6.8,6.3,3.4],[11.1,7.6,7.1,4.2,1],[12.7,9.2,8.7,5.8,2.5,1.7],[16.2,12.7,12.2,9.3,6.1,5.3,3.7]],"A":[[1.5],[2.8,1.5],[2.9,1.5,1.3],[4.2,2.8,2.6,1.4],[4.6,3.2,2.9,1.8,0.4],[5.2,3.8,3.6,2.4,1.1,0.7],[6.7,5.3,5,3.9,2.5,2.2,1.5]],"B":[[1.5],[2.9,1.5],[3,1.5,1.3],[4.3,2.9,2.6,1.4],[4.7,3.2,3,1.8,0.4],[5.3,3.9,3.7,2.4,1.1,0.7],[6.8,5.4,5.2,3.9,2.6,2.2,1.6]]};
+      const A7_SOURCE = 'https://www.serravalle.it/uploads/pagine/MATRICE_OD_A7_-_2026-2022_Pedaggi_Delibera_ART.pdf';
+      function a7Quote(from, to, vehicleClass) {
+        if (from === '' || to === '' || from == null || to == null) return null;
+        const a = Number(from), b = Number(to);
+        if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0 ||
+            a >= A7_STATIONS.length || b >= A7_STATIONS.length || a === b ||
+            !Object.hasOwn(A7_MATRIX, vehicleClass)) return null;
+        return A7_MATRIX[vehicleClass][Math.max(a,b)-1][Math.min(a,b)] ?? null;
       }
 
       // Tariffa dinamica per singolo step (es. A5 ITP vs SAV vs RAV, A4 SATAP vs Serenissima, A1 appennino)
@@ -5208,12 +5221,23 @@ function routeDetail(parsed) {
 
         const overrideHtml = activeStrat.key === 'hw' ? `
           <div class="toll-override-bar">
-            <span>${overrideToll !== null ? `Override attivo: <strong>${fmtEur(overrideToll)}</strong>` : 'Hai la ricevuta reale (Telepass / UnipolMove)?'}</span>
+            <span>${overrideToll !== null ? `Importo confermato: <strong>${fmtEur(overrideToll)}</strong>` : 'Conferma un importo ufficiale o da ricevuta'}</span>
             <div class="toll-override-form">
               <input type="text" inputmode="decimal" id="tollOverrideInput" class="toll-override-input tabular" placeholder="${calcToll.toFixed(2).replace('.', ',')}" value="${overrideToll !== null ? overrideToll.toFixed(2).replace('.', ',') : ''}" aria-label="Pedaggio reale andata in euro">
               <button type="button" class="btn-mini-pill primary" id="btnSaveTollOverride">Salva €</button>
               ${overrideToll !== null ? `<button type="button" class="btn-mini-pill danger" id="btnResetTollOverride">Auto</button>` : ''}
             </div>
+            ${r.parsedHw.segments.some(s => s.ref === 'A7' && !s.free) &&
+              r.parsedHw.segments.every(s => s.free || !s.rawToll || s.ref === 'A7') &&
+              !(r.parsedHw.crossedBarriers || []).length ? `
+              <details class="toll-info"><summary>Tariffa ufficiale A7 · 2026</summary>
+                <p>Se il percorso a pedaggio passa solo sulla A7, scegli i caselli effettivi. La tariffa della tabella può variare in caso di interconnessione.</p>
+                <label>Ingresso <select id="a7Entry"><option value="">Scegli</option>${A7_STATIONS.map((s,i)=>`<option value="${i}">${esc(s)}</option>`).join('')}</select></label>
+                <label>Uscita <select id="a7Exit"><option value="">Scegli</option>${A7_STATIONS.map((s,i)=>`<option value="${i}">${esc(s)}</option>`).join('')}</select></label>
+                <button type="button" class="btn-mini-pill" id="btnQuoteA7">Calcola tariffa</button>
+                <p id="a7QuoteResult" aria-live="polite"></p>
+                <a href="${A7_SOURCE}" target="_blank" rel="noopener noreferrer">Fonte Milano Serravalle</a>
+              </details>` : ''}
           </div>
         ` : '';
 
@@ -5322,6 +5346,16 @@ function routeDetail(parsed) {
             showToast('Statistiche locali azzerate');
           });
         }
+        const quoteA7Btn = $('btnQuoteA7');
+        if (quoteA7Btn) quoteA7Btn.addEventListener('click', () => {
+          const value = a7Quote($('a7Entry').value, $('a7Exit').value, activeTollClass);
+          if (value === null) {
+            $('a7QuoteResult').textContent = 'Scegli due caselli diversi.';
+            return;
+          }
+          $('a7QuoteResult').textContent = `Tariffa tabella ${fmtEur(value)}. Premi Salva € per confermarla.`;
+          $('tollOverrideInput').value = value.toFixed(2);
+        });
         const saveOvBtn = $('btnSaveTollOverride');
         if (saveOvBtn) {
           saveOvBtn.addEventListener('click', () => {
