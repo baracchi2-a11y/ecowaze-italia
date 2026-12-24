@@ -5096,7 +5096,7 @@ function routeDetail(parsed) {
         }));
         const hw = computed[0];
         const fr = computed.find((x) => x.key === 'free' && x.available) || null;
-        const mx = computed.find((x) => x.key === 'mixed' && x.available) || null;
+        const mx = computed.find((x) => x.key === 'mixed' && x.available && x.tollStatus !== 'partial') || null;
 
         // Algoritmo decisione automatica (soglia valore del tempo: 0,22 €/min = ~13,20 €/h)
         const saveEuro = fr ? (hw.c.total - fr.c.total) : 0;
@@ -5140,7 +5140,7 @@ function routeDetail(parsed) {
 
         // Registra statistiche locali una sola volta per calcolo
         const bestStrat = computed.find((x) => x.key === bestKey) || hw;
-        const maxTotal = Math.max(...computed.filter((x) => x.available).map((x) => x.c.total));
+        const maxTotal = Math.max(bestStrat.c.total, ...computed.filter((x) => x.available && x.tollStatus !== 'partial').map((x) => x.c.total));
         if (!r.statsRecorded && bestStrat.tollStatus !== 'partial') {
           r.statsRecorded = true;
           state.stats.trips = (state.stats.trips || 0) + 1;
