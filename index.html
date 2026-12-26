@@ -2599,6 +2599,7 @@
   <div id="sparkLayer" class="spark-layer" aria-hidden="true"></div>
 
   <script src="./vehicle-catalog.js"></script>
+  <script src="./vehicle-catalog-extra.js"></script>
   <script>
     (function () {
       'use strict';
@@ -5786,7 +5787,8 @@ function routeDetail(parsed) {
         const matches=catalog().filter(v=>q.every(t=>catalogSearchText(v.name+' '+v.date).includes(t)));
         for(const v of matches){
           const o=document.createElement('option');o.value=v.id;
-          o.textContent=v.name+(v.date?' · '+v.date:'');choice.appendChild(o);
+          const quality=[...new Set((v.modes||[]).map(m=>m.quality).filter(Boolean).map(q=>q.split(' · ')[0]))];
+          o.textContent=v.name+(v.date?' · '+v.date:'')+(quality.length?' · '+quality.join(' / '):'');choice.appendChild(o);
         }
         $('catalogModeWrap').hidden=true;
         $('catalogInfo').textContent=matches.length+' modelli disponibili. Puoi anche inserire i dati a mano.';

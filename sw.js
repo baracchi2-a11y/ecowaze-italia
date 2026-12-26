@@ -1,11 +1,12 @@
 /* EcoMove — Service Worker */
-const APP_CACHE = 'ecomove-app-v28';
+const APP_CACHE = 'ecomove-app-v29';
 const API_CACHE = 'ecomove-api-v1';
 
 const APP_SHELL = [
   './',
   './index.html',
   './vehicle-catalog.js',
+  './vehicle-catalog-extra.js',
   './manifest.json',
   './icons/favicon-64.png',
   './icons/home-ecomove-64.png',

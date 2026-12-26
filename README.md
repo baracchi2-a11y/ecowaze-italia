@@ -1,8 +1,17 @@
 # EcoMove
 
-**Versione corrente · 28 — Stima energia**
+**Versione corrente · 29 — Catalogo consumi reali e WLTP**
 
 PWA per confrontare percorsi, consumi e costi di viaggio in Italia.
+
+## Novità della versione 29 · 26 dicembre 2026
+
+- Aggiunti 187 veicoli e 234 profili di consumo dall’ultimo elenco fornito: 192 profili **Reale** e 42 **Ideale WLTP**.
+- La qualità del dato compare nei risultati del catalogo, nella modalità selezionabile e nelle informazioni del veicolo.
+- Per le plug-in sono separati, quando presenti, partenza con batteria carica, batteria scarica e dato WLTP. Sono profili distinti: il costo carburante non include automaticamente il costo della ricarica elettrica.
+- Gli intervalli forniti sono conservati nelle note; per poter calcolare una cifra singola EcoMove usa il punto medio dell’intervallo. Il valore WLTP resta una stima omologativa e non viene presentato come consumo reale.
+- I dati sono stati trascritti dall’elenco dell’utente e non verificati indipendentemente. Alcune righe raggruppano più motori/versioni: controlla le note e scegli un profilo coerente con l’auto effettiva.
+- Aggiornata la cache PWA. Archivio in [aggiornamenti/v29-catalogo-reale-wltp](aggiornamenti/v29-catalogo-reale-wltp/VERSIONE.md).
 
 ## Novità della versione 28 · 26 dicembre 2026
 
