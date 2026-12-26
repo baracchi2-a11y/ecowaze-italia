@@ -1,8 +1,18 @@
 # EcoMove
 
-**Versione corrente · 27 — Catalogo veicoli**
+**Versione corrente · 28 — Stima energia**
 
 PWA per confrontare percorsi, consumi e costi di viaggio in Italia.
+
+## Novità della versione 28 · 26 dicembre 2026
+
+- Il costo dell’energia usa consumo in L, kg, m³ o kWh per 100 km e il prezzo inserito nella stessa unità.
+- Con un mix di strada rilevato dal motore, i consumi urbano, extraurbano e autostrada sono ponderati sui chilometri della tratta.
+- Se il motore non distingue i tipi di strada, EcoMove ripiega sul consumo medio del veicolo e non applica la correzione di pressione basata su una composizione stradale sconosciuta.
+- Pedaggi, energia, usura e accessi restano componenti distinte del totale. Prezzi e accessi devono essere inseriti o confermati dall’utente.
+- Aggiornata la cache PWA.
+
+L’automazione che legge i pedaggi da Waze senza avviare l’app non è supportata dalle interfacce pubblicate. La fattibilità e i limiti di precisione sono descritti in chat. L’analisi Waze non è aggiunta all’interfaccia EcoMove. Archivio in [aggiornamenti/v28-stima-energia](aggiornamenti/v28-stima-energia/VERSIONE.md).
 
 ## Novità della versione 27 · 24 dicembre 2026
 

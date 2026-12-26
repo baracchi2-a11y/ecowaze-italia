@@ -1,5 +1,5 @@
 /* EcoMove — Service Worker */
-const APP_CACHE = 'ecomove-app-v27';
+const APP_CACHE = 'ecomove-app-v28';
 const API_CACHE = 'ecomove-api-v1';
 
 const APP_SHELL = [

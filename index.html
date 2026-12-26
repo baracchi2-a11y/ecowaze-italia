@@ -5019,12 +5019,20 @@ function routeDetail(parsed) {
         const min = spec.min * mult;
         const weights = [spec.urbPct, spec.extPct, spec.autPct].map(x => Math.max(0, Number(x) || 0));
         const weightSum = weights.reduce((a,b) => a+b, 0);
-        const kmU = weightSum ? km * weights[0] / weightSum : 0;
-        const kmE = weightSum ? km * weights[1] / weightSum : km;
-        const kmA = weightSum ? km * weights[2] / weightSum : 0;
-        const baseLiters = (kmU * v.urb + kmE * v.ext + kmA * v.aut) / 100;
-        const tire = getTirePressureFactor(km ? kmU / km * 100 : 0, km ? kmE / km * 100 : 0, km ? kmA / km * 100 : 0);
-        const liters = state.fuelMode === 'fixed' ? km * state.fixedL100 / 100 : baseLiters * tire.factor;
+        const hasRouteMix = weightSum > 0.001;
+        const kmU = hasRouteMix ? km * weights[0] / weightSum : 0;
+        const kmE = hasRouteMix ? km * weights[1] / weightSum : 0;
+        const kmA = hasRouteMix ? km * weights[2] / weightSum : 0;
+        const measuredAverage = validConsumption(v.avg) ? v.avg :
+          hasRoadConsumption(v) ? (v.urb + v.ext + v.aut) / 3 : 0;
+        const roadRate = hasRouteMix
+          ? (kmU * v.urb + kmE * v.ext + kmA * v.aut) / km
+          : measuredAverage;
+        const baseConsumption = state.fuelMode === 'fixed' ? state.fixedL100 : roadRate;
+        const tire = state.fuelMode === 'roads' && hasRouteMix
+          ? getTirePressureFactor(km ? kmU / km * 100 : 0, km ? kmE / km * 100 : 0, km ? kmA / km * 100 : 0)
+          : {factor:1,deltaPct:0,bar:state.tireMode==='custom'?state.tirePressure:2.3};
+        const liters = km * baseConsumption / 100 * tire.factor;
         const fuelCost = liters * state.fuelPrice;
         const tollCost = spec.toll * mult;
         const wearCost = state.includeWear ? km * 0.08 : 0;
@@ -5037,8 +5045,9 @@ function routeDetail(parsed) {
         const co2Gkm = km > 0 ? (co2Kg * 1000) / km : 0;
         return {
           km, min, kmU, kmE, kmA, liters, unit: getEnergyUnit(v), fuelCost, tollCost, wearCost, accessCost, total,
+          consumptionMethod:state.fuelMode==='fixed'?'average':hasRouteMix?'road-mix':'average-fallback',
           perPax: total / state.passengers, l100, kmL, avgKmh, co2Kg, co2Gkm,
-          tireDeltaPct: state.fuelMode === 'fixed' ? 0 : tire.deltaPct, tireBar: tire.bar
+          tireDeltaPct: tire.deltaPct, tireBar: tire.bar
         };
       }
 
@@ -5350,7 +5359,7 @@ function routeDetail(parsed) {
             <div class="route-reference-minimal">
               <details><summary>Riferimenti del percorso (${cps.length})</summary>
                 <p class="fuel-label-sub">${esc(item.desc)}</p>
-                <p class="fuel-label-sub">Energia ${item.c.liters.toFixed(2)} ${item.c.unit} × ${state.fuelPrice.toFixed(3)} €/${item.c.unit} = ${fmtEur(item.c.fuelCost)} · ${item.c.l100.toFixed(2)} ${item.c.unit}/100 km. ${state.fuelMode === 'fixed' ? 'Consumo medio impostato, senza correzione pressione.' : 'Consumo stimato per tipo di strada.'}</p>
+                <p class="fuel-label-sub">Energia ${item.c.liters.toFixed(2)} ${item.c.unit} × ${state.fuelPrice.toFixed(3)} €/${item.c.unit} = ${fmtEur(item.c.fuelCost)} · ${item.c.l100.toFixed(2)} ${item.c.unit}/100 km. ${item.c.consumptionMethod==='road-mix' ? 'Consumo del veicolo ponderato per urbano, extraurbano e autostrada. Correzione pressione indicativa.' : item.c.consumptionMethod==='average-fallback' ? 'Consumo medio del veicolo perché il motore non ha classificato i tipi di strada. Correzione pressione esclusa.' : 'Consumo medio impostato, senza correzione pressione.'}</p>
                 ${(item.breakdown || []).map(b => `<p class="fuel-label-sub">${esc(b.segName || b.ref || '')} · ${b.unknown ? 'Tariffa non disponibile' : fmtEur(b.toll || 0)}${state.roundTrip ? ' (sola andata)' : ''}</p>`).join('')}
                 <div class="route-points-list">
                   ${cps.map((pt,idx)=>`<span class="wp-chip-link"><strong>${idx+1}.</strong> ${esc(pt.label)}</span>`).join('')}
