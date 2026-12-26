@@ -1,8 +1,20 @@
 # EcoMove
 
-**Versione corrente · 26 — Confronto percorsi e costi**
+**Versione corrente · 27 — Catalogo veicoli**
 
 PWA per confrontare percorsi, consumi e costi di viaggio in Italia.
+
+## Novità della versione 27 · 24 dicembre 2026
+
+- In **Aggiungi veicolo** trovi un catalogo ricercabile di 201 modelli e 210 modalità di alimentazione, ricavati dai dati forniti. Sono disponibili nome, data della prova, consumi e classe pedaggio indicata.
+- Restano disponibili **Modifica auto** e l’inserimento manuale di nome, targa, anno, alimentazione, classe e consumi.
+- In **Prezzo energia** puoi modificare alimentazione e consumi. Per i modelli bifuel e plug-in puoi cambiare modalità e conservare un prezzo distinto per ciascuna.
+- Le unità sono L/100 km, kg/100 km, m³/100 km o kWh/100 km. Il prezzo usa la stessa unità. È disponibile anche l’inserimento in km/L per i carburanti liquidi.
+- I consumi assenti restano vuoti. Quando manca un ciclo, si usa il consumo medio disponibile. Se manca anche quello, occorre inserirlo prima di calcolare. Le sole autonomie elettriche non sono convertite in consumi.
+- La spiegazione della raccomandazione è ora nell’info cliccabile.
+- Catalogo disponibile anche nella cache dell’app. I veicoli personali già salvati restano disponibili.
+
+Le fonti e le note del catalogo sono descritte in [CATALOGO-VEICOLI.md](CATALOGO-VEICOLI.md). I dati sono stati trascritti dal materiale fornito, senza verifica indipendente. La targa va inserita dall’utente. Archivio in [aggiornamenti/v27-catalogo-veicoli](aggiornamenti/v27-catalogo-veicoli/VERSIONE.md).
 
 ## Novità della versione 26 · 24 dicembre 2026
 

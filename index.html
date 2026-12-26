@@ -810,6 +810,11 @@
       line-height: 1.42;
       opacity: 0.95;
     }
+    .verdict-info summary { cursor:pointer; font-size:12px; opacity:.9; }
+    .verdict-info .verdict-desc { margin-top:6px; }
+    #catalogPicker .select-input, #catalogModeWrap .select-input { margin-top:6px; }
+    #energyModeWrap[hidden], #catalogPicker[hidden], #catalogModeWrap[hidden],
+    #methaneUnitWrap[hidden], #vSourceInfo[hidden] { display:none !important; }
 
     /* Strategy Card */
     .strategy-card {
@@ -2288,12 +2293,17 @@
             <span class="fuel-unit" id="energyPriceUnit">€/L</span>
           </div>
         </div>
+        <div id="energyModeWrap" hidden>
+          <label class="fuel-label-sub" for="energyMode">Alimentazione utilizzata</label>
+          <select id="energyMode" class="select-input"></select>
+        </div>
+        <button id="btnEditEnergy" type="button" class="btn-mini-pill">Modifica alimentazione e consumi</button>
       </div>
 
       <div class="roundtrip-top toggles-row"><label class="toggle-item"><span class="toggle-text">Andata e ritorno (stima ×2)</span><input id="toggleRoundTrip" class="sr-only" type="checkbox"/><span class="switch"></span></label></div>
       <details class="trip-advanced"><summary>Approfondimento dati</summary>
         <div class="tire-row">
-          <label><input id="fuelFixed" type="checkbox"/> Usa consumo medio misurato</label>
+          <label><input id="fuelFixed" type="checkbox"/> Usa un consumo medio unico</label>
           <label class="fuel-label-sub" id="energyFixedLabel" for="fuelFixedValue">Litri ogni 100 km</label>
           <input id="fuelFixedValue" class="fuel-input tabular" type="number" min="0.1" max="100" step="0.1" value="4.2" disabled/>
           <div class="fuel-label-sub">In alternativa vengono usati i consumi del veicolo per tipo di strada, corretti per la pressione.</div>
@@ -2325,7 +2335,10 @@
           <span class="verdict-live" id="verdictSource">Dati percorso</span>
         </div>
         <h2 id="verdictTitle" class="verdict-title">—</h2>
-        <p id="verdictDesc" class="verdict-desc">—</p>
+        <details class="verdict-info">
+          <summary>ⓘ Info sulla raccomandazione</summary>
+          <p id="verdictDesc" class="verdict-desc">—</p>
+        </details>
       </div>
 
       <details class="maps-compare" id="tripAccessDetails">
@@ -2382,9 +2395,24 @@
       </div>
       <form id="vehicleForm" class="form-grid">
         <input id="vEditId" type="hidden" />
+        <div id="catalogPicker">
+          <label class="input-label" for="catalogSearch">Catalogo veicoli</label>
+          <input id="catalogSearch" class="text-input" type="search" placeholder="Cerca marca, modello o anno" autocomplete="off"/>
+          <select id="catalogChoice" class="select-input" aria-label="Scegli un veicolo dal catalogo"></select>
+          <div id="catalogModeWrap" hidden>
+            <label class="input-label" for="catalogMode">Alimentazione della prova</label>
+            <select id="catalogMode" class="select-input"></select>
+          </div>
+          <p id="catalogInfo" class="fuel-label-sub">Scegli un modello oppure inserisci i dati manualmente.</p>
+        </div>
         <div>
           <label class="input-label" for="vName">Nome veicolo</label>
           <input id="vName" class="text-input" type="text" required placeholder="es. Fiat Panda 1.0 Hybrid" />
+          <p id="vSourceInfo" class="fuel-label-sub" hidden></p>
+        </div>
+        <div>
+          <label class="input-label" for="vYear">Anno o data della prova</label>
+          <input id="vYear" class="text-input" type="text" placeholder="Facoltativo · es. 2025"/>
         </div>
         <div class="form-2col">
           <div>
@@ -2394,6 +2422,15 @@
           <div>
             <label class="input-label" for="vFuel">Alimentazione</label>
             <select id="vFuel" class="select-input">
+              <option value="">Seleziona alimentazione</option>
+              <option value="Ibrida (Benzina)">Ibrida benzina</option>
+              <option value="Ibrida (Diesel)">Ibrida diesel</option>
+              <option value="Mild hybrid (Benzina)">Mild hybrid benzina</option>
+              <option value="Full hybrid (Benzina)">Full hybrid benzina</option>
+              <option value="Mild hybrid (Diesel)">Mild hybrid diesel</option>
+              <option value="Full hybrid (Diesel)">Full hybrid diesel</option>
+              <option value="Plug-in (Benzina)">Plug-in benzina</option>
+              <option value="Plug-in (Diesel)">Plug-in diesel</option>
               <option value="Ibrida">Ibrida</option>
               <option value="Benzina">Benzina</option>
               <option value="Diesel">Diesel</option>
@@ -2401,6 +2438,10 @@
               <option value="Metano">Metano</option>
               <option value="Elettrico">Elettrico</option>
             </select>
+          </div>
+          <div id="methaneUnitWrap" hidden>
+            <label class="input-label" for="vUnit">Unità metano</label>
+            <select id="vUnit" class="select-input"><option value="kg">kg</option><option value="m³">m³</option></select>
           </div>
           <div style="grid-column: 1 / -1;">
             <label class="input-label" for="vTollClass">Categoria pedaggio</label>
@@ -2420,19 +2461,24 @@
         <div class="form-3col">
           <div>
             <label class="input-label" for="vUrb">Urbano</label>
-            <input id="vUrb" class="text-input tabular" type="number" step="any" min="0.1" max="100" required />
+            <input id="vUrb" class="text-input tabular" type="number" step="any" min="0.1" max="100" />
             <span id="vUrbConv" class="conv-hint">—</span>
           </div>
           <div>
             <label class="input-label" for="vExt">Extraurb.</label>
-            <input id="vExt" class="text-input tabular" type="number" step="any" min="0.1" max="100" required />
+            <input id="vExt" class="text-input tabular" type="number" step="any" min="0.1" max="100" />
             <span id="vExtConv" class="conv-hint">—</span>
           </div>
           <div>
             <label class="input-label" for="vAut">Autostrada</label>
-            <input id="vAut" class="text-input tabular" type="number" step="any" min="0.1" max="100" required />
+            <input id="vAut" class="text-input tabular" type="number" step="any" min="0.1" max="100" />
             <span id="vAutConv" class="conv-hint">—</span>
           </div>
+        </div>
+        <div>
+          <label class="input-label" for="vAvg">Consumo medio (facoltativo)</label>
+          <input id="vAvg" class="text-input tabular" type="number" step="any" min="0.1" max="100" placeholder="Se disponibile"/>
+          <p class="fuel-label-sub">Lascia vuoti i dati non disponibili. Per il calcolo servono tutti i cicli oppure un consumo medio.</p>
         </div>
         <div>
           <span class="input-label">Colore tema</span>
@@ -2552,6 +2598,7 @@
   <!-- SPARK LAYER ANIMAZIONE -->
   <div id="sparkLayer" class="spark-layer" aria-hidden="true"></div>
 
+  <script src="./vehicle-catalog.js"></script>
   <script>
     (function () {
       'use strict';
@@ -3073,6 +3120,9 @@
         legacyFuelPrefs: {},
         legacyVehicleId: null,
         modalEnergyUnit: 'L',
+        modalCatalog: null,
+        modalCatalogMode: 0,
+        modalEditMode: 0,
         tollGuruAvailable: false,
         modalUnit: 'l100',
         modalColors: { c: '#0077B6', c2: '#06B6D4' }
@@ -3151,18 +3201,38 @@
       }
 
       function getActiveVehicle() {
-        return state.vehicles.find((v) => v.id === state.selectedVehicleId) || state.vehicles[0];
+        const v=state.vehicles.find(x=>x.id===state.selectedVehicleId) || state.vehicles[0];
+        return vehicleMode(v);
+      }
+
+      function vehicleMode(v) {
+        if (!v || !Array.isArray(v.modes) || !v.modes.length) return v;
+        const i=Number.isInteger(v.activeMode) && v.modes[v.activeMode] ? v.activeMode : 0;
+        return {...v,...v.modes[i],id:v.id,name:v.name,activeMode:i};
+      }
+
+      function vehicleProfileKey(v) {
+        return Array.isArray(v?.modes) && v.modes.length>1 ? v.id+'::'+(v.activeMode||0) : v.id;
+      }
+
+      function validConsumption(n) {
+        return typeof n==='number' && Number.isFinite(n) && n>=0.1 && n<=100;
+      }
+
+      function hasRoadConsumption(v) {
+        const unit=getEnergyUnit(v);
+        return (unit==='L' || v?.energyUnit===unit) && [v?.urb,v?.ext,v?.aut].every(validConsumption);
       }
 
       function getEnergyUnit(v) {
         const fuel = String(v?.fuel || '').toLowerCase();
-        return fuel.includes('elettr') ? 'kWh' : fuel.includes('metan') ? 'kg' : 'L';
+        return fuel.includes('elettr') ? 'kWh' : fuel.includes('metan') ? (v.energyUnit==='m³'?'m³':'kg') : 'L';
       }
 
       function saveEnergyProfile() {
         const v = getActiveVehicle();
         if (!v) return;
-        state.energyProfiles[v.id] = {
+        state.energyProfiles[vehicleProfileKey(v)] = {
           unit: getEnergyUnit(v), mode: state.fuelMode,
           per100: state.fixedL100, price: state.fuelPrice
         };
@@ -3173,22 +3243,34 @@
         const v = getActiveVehicle();
         if (!v) return;
         const unit = getEnergyUnit(v);
-        const saved = state.energyProfiles[v.id];
+        const saved = state.energyProfiles[vehicleProfileKey(v)];
         const p = saved && saved.unit === unit ? saved : null;
         const legacy = v.id === state.legacyVehicleId ? state.legacyFuelPrefs : {};
-        state.fuelMode = (p ? p.mode : legacy.mode) === 'fixed' ? 'fixed' : 'roads';
-        const avg = (Number(v.urb) + Number(v.ext) + Number(v.aut)) / 3;
+        state.fuelMode = !hasRoadConsumption(v) || (p ? p.mode : legacy.mode) === 'fixed' ? 'fixed' : 'roads';
+        const unitReady=unit==='L' || v.energyUnit===unit;
+        const avg = unitReady && validConsumption(v.avg) ? v.avg : hasRoadConsumption(v) ? (v.urb+v.ext+v.aut)/3 : 0;
         const fixed = Number(p ? p.per100 : legacy.l100);
-        state.fixedL100 = fixed >= 0.1 && fixed <= 100 ? fixed : (avg > 0 && avg <= 100 ? avg : 4.2);
-        const price = p ? p.price : (unit === 'L' ? state.legacyFuelPrice : null);
+        state.fixedL100 = validConsumption(fixed) ? fixed : avg;
+        const price = p ? p.price : (unit === 'L' && v.id===state.legacyVehicleId ? state.legacyFuelPrice : null);
         state.fuelPrice = typeof price === 'number' && Number.isFinite(price) && price >= 0 ? price : null;
         $('fuelFixed').checked = state.fuelMode === 'fixed';
-        $('fuelFixedValue').value = state.fixedL100.toFixed(2);
+        $('fuelFixedValue').value = state.fixedL100 ? state.fixedL100.toFixed(2) : '';
         $('fuelFixedValue').disabled = state.fuelMode !== 'fixed';
+        $('fuelFixed').disabled = !hasRoadConsumption(v);
         $('energyFixedLabel').textContent = unit + ' ogni 100 km';
         $('energyPriceUnit').textContent = '€/' + unit;
-        $('energyPriceHint').textContent = unit === 'L' ? 'Prezzo al litro del veicolo selezionato' : 'Inserisci il prezzo per ' + unit + ' del veicolo selezionato';
+        $('energyPriceHint').textContent = (v.fuel || 'Alimentazione')+' · '+(unit === 'L' ? 'Prezzo al litro' : 'Prezzo per '+unit)+
+          (String(v.fuel).startsWith('Plug-in') ? ' · Ricarica esclusa dalla stima carburante' : '');
         $('fuelPriceInput').value = state.fuelPrice === null ? '' : state.fuelPrice.toFixed(3);
+        const raw=state.vehicles.find(x=>x.id===v.id);
+        const modes=raw?.modes || [];
+        $('energyModeWrap').hidden=modes.length<2;
+        $('energyMode').innerHTML='';
+        modes.forEach((m,i)=>{
+          const opt=document.createElement('option'); opt.value=String(i);
+          opt.textContent=m.label || m.fuel; $('energyMode').appendChild(opt);
+        });
+        $('energyMode').value=String(v.activeMode||0);
       }
 
       function getVehicleTollClass(v) {
@@ -3416,9 +3498,10 @@
         syncEnergyProfile();
         const wrap = $('vehiclesScroll');
         wrap.innerHTML = '';
-        state.vehicles.forEach((v) => {
+        state.vehicles.forEach((raw) => {
+          const v=vehicleMode(raw);
           const active = v.id === state.selectedVehicleId;
-          const avg = v.avg || ((v.urb + v.ext + v.aut) / 3);
+          const avg = validConsumption(v.avg) ? v.avg : hasRoadConsumption(v) ? (v.urb+v.ext+v.aut)/3 : null;
           const unit = getEnergyUnit(v);
           const kml = avg > 0 ? (100 / avg).toFixed(1) : '—';
           const btn = document.createElement('button');
@@ -3431,8 +3514,8 @@
             <div class="v-name">${esc(v.name)}</div>
             <div class="v-sub">${esc(v.power || v.plate || '')}</div>
             <div class="v-avg-row tabular">
-              <span class="v-avg-main">${unit !== 'L' && v.energyUnit !== unit ? 'Da configurare' : avg.toFixed(2) + ' ' + unit + '/100 km'}</span>
-              <span class="v-avg-kml">${unit === 'L' ? '~' + kml + ' km/L' : ''}</span>
+              <span class="v-avg-main">${avg === null ? (hasRoadConsumption(v) ? 'Consumi per ciclo' : 'Da configurare') : avg.toFixed(2) + ' ' + unit + '/100 km'}</span>
+              <span class="v-avg-kml">${unit === 'L' && avg ? '~' + kml + ' km/L' : ''}</span>
             </div>
           `;
           btn.addEventListener('click', () => {
@@ -4541,8 +4624,9 @@
         }
         const vehicle = getActiveVehicle();
         const unit = getEnergyUnit(vehicle);
-        if (unit !== 'L' && vehicle.energyUnit !== unit) {
-          showToast('Modifica il veicolo e inserisci i consumi in ' + unit + '/100 km');
+        if ((state.fuelMode==='fixed' && !validConsumption(state.fixedL100)) ||
+            (state.fuelMode==='roads' && !hasRoadConsumption(vehicle))) {
+          showToast('Inserisci un consumo medio o completa i consumi per ciclo');
           return;
         }
         if (!Number.isFinite(state.fuelPrice) || state.fuelPrice < 0) {
@@ -4949,7 +5033,7 @@ function routeDetail(parsed) {
         const l100 = km > 0 ? (liters / km) * 100 : 0;
         const kmL = liters > 0 ? (km / liters) : 0;
         const avgKmh = min > 0 ? (km / (min / 60)) : 0;
-        const co2Kg = liters * getCo2Factor(v.fuel);
+        const co2Kg = liters * getCo2Factor(v.fuel) * (getEnergyUnit(v)==='m³' ? 0.72 : 1);
         const co2Gkm = km > 0 ? (co2Kg * 1000) / km : 0;
         return {
           km, min, kmU, kmE, kmA, liters, unit: getEnergyUnit(v), fuelCost, tollCost, wearCost, accessCost, total,
@@ -5038,7 +5122,8 @@ function routeDetail(parsed) {
         const r = state.lastResult;
         if (!r) return;
         const v = getActiveVehicle();
-        if (getEnergyUnit(v) !== 'L' && v.energyUnit !== getEnergyUnit(v)) {
+        if ((state.fuelMode==='fixed' && !validConsumption(state.fixedL100)) ||
+            (state.fuelMode==='roads' && !hasRoadConsumption(v))) {
           $('resultsSection').style.display = 'none';
           return;
         }
@@ -5265,7 +5350,7 @@ function routeDetail(parsed) {
             <div class="route-reference-minimal">
               <details><summary>Riferimenti del percorso (${cps.length})</summary>
                 <p class="fuel-label-sub">${esc(item.desc)}</p>
-                <p class="fuel-label-sub">Energia ${item.c.liters.toFixed(2)} ${item.c.unit} × ${state.fuelPrice.toFixed(3)} €/${item.c.unit} = ${fmtEur(item.c.fuelCost)} · ${item.c.l100.toFixed(2)} ${item.c.unit}/100 km. ${state.fuelMode === 'fixed' ? 'Consumo medio misurato, senza correzione pressione.' : 'Consumo stimato per tipo di strada.'}</p>
+                <p class="fuel-label-sub">Energia ${item.c.liters.toFixed(2)} ${item.c.unit} × ${state.fuelPrice.toFixed(3)} €/${item.c.unit} = ${fmtEur(item.c.fuelCost)} · ${item.c.l100.toFixed(2)} ${item.c.unit}/100 km. ${state.fuelMode === 'fixed' ? 'Consumo medio impostato, senza correzione pressione.' : 'Consumo stimato per tipo di strada.'}</p>
                 ${(item.breakdown || []).map(b => `<p class="fuel-label-sub">${esc(b.segName || b.ref || '')} · ${b.unknown ? 'Tariffa non disponibile' : fmtEur(b.toll || 0)}${state.roundTrip ? ' (sola andata)' : ''}</p>`).join('')}
                 <div class="route-points-list">
                   ${cps.map((pt,idx)=>`<span class="wp-chip-link"><strong>${idx+1}.</strong> ${esc(pt.label)}</span>`).join('')}
@@ -5653,7 +5738,7 @@ function routeDetail(parsed) {
       function setUnit(u) {
         if (state.modalEnergyUnit !== 'L' && u === 'kml') return;
         if (state.modalUnit === u) return;
-        ['vUrb','vExt','vAut'].forEach((id) => {
+        ['vUrb','vExt','vAut','vAvg'].forEach((id) => {
           const val = parseFloat($(id).value);
           if (val > 0) $(id).value = (100 / val).toFixed(2);
         });
@@ -5664,20 +5749,74 @@ function routeDetail(parsed) {
       }
 
       function syncModalEnergy(clearOnChange) {
-        const unit = getEnergyUnit({fuel: $('vFuel').value});
+        const methane=$('vFuel').value==='Metano';
+        $('methaneUnitWrap').hidden=!methane;
+        const unit = getEnergyUnit({fuel: $('vFuel').value, energyUnit:$('vUnit').value});
         if (clearOnChange && unit !== state.modalEnergyUnit) {
-          ['vUrb','vExt','vAut'].forEach(id => { $(id).value = ''; });
+          ['vUrb','vExt','vAut','vAvg'].forEach(id => { $(id).value = ''; });
           state.modalUnit = 'l100';
         }
         state.modalEnergyUnit = unit;
         $('unitL100').textContent = unit + '/100 km';
+        $('vAvg').placeholder='Se disponibile · '+unit+'/100 km';
         $('unitKmL').style.display = unit === 'L' ? '' : 'none';
         $('unitL100').classList.toggle('active', state.modalUnit === 'l100');
         $('unitKmL').classList.toggle('active', state.modalUnit === 'kml');
         updateConvHints();
       }
 
+      const catalog=()=>globalThis.ECOMOVE_CATALOG || [];
+      function catalogSearchText(s) {
+        return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+      }
+      function populateCatalog() {
+        const q=catalogSearchText($('catalogSearch').value).trim().split(/\s+/).filter(Boolean);
+        const choice=$('catalogChoice'); choice.innerHTML='';
+        const placeholder=document.createElement('option');
+        placeholder.value=''; placeholder.textContent='Scegli un modello o compila a mano'; choice.appendChild(placeholder);
+        const matches=catalog().filter(v=>q.every(t=>catalogSearchText(v.name+' '+v.date).includes(t)));
+        for(const v of matches){
+          const o=document.createElement('option');o.value=v.id;
+          o.textContent=v.name+(v.date?' · '+v.date:'');choice.appendChild(o);
+        }
+        $('catalogModeWrap').hidden=true;
+        $('catalogInfo').textContent=matches.length+' modelli disponibili. Puoi anche inserire i dati a mano.';
+      }
+      function fillCatalogMode() {
+        const entry=state.modalCatalog;
+        if(!entry)return;
+        const m=entry.modes[state.modalCatalogMode] || entry.modes[0];
+        $('vName').value=entry.name;
+        $('vYear').value=entry.date || '';
+        $('vFuel').value=m.fuel || '';
+        $('vUnit').value=m.energyUnit==='m³'?'m³':'kg';
+        $('vTollClass').value=entry.tollClass;
+        state.modalUnit='l100'; syncModalEnergy(false);
+        for(const [id,key] of [['vUrb','urb'],['vExt','ext'],['vAut','aut'],['vAvg','avg']]) $(id).value=m[key] ?? '';
+        $('catalogInfo').textContent=[entry.date,m.source,m.label,
+          entry.classHint==='AB'?'Classe pedaggio da verificare':null,m.note,
+          !hasRoadConsumption(m)&&!validConsumption(m.avg)?'Completa il consumo prima di calcolare.':null].filter(Boolean).join(' · ');
+        updateConvHints();
+      }
+      function selectCatalogEntry() {
+        state.modalCatalog=catalog().find(v=>v.id===$('catalogChoice').value)||null;
+        state.modalCatalogMode=0;
+        const sel=$('catalogMode');sel.innerHTML='';
+        const modes=state.modalCatalog?.modes || [];
+        modes.forEach((m,i)=>{
+          const o=document.createElement('option');o.value=String(i);o.textContent=m.label;sel.appendChild(o);
+        });
+        $('catalogModeWrap').hidden=modes.length<2;
+        if(modes.length)fillCatalogMode();
+        else $('catalogInfo').textContent='Inserisci i dati manualmente.';
+      }
+
       function openVehicleModal(v) {
+        state.modalCatalog=null;state.modalCatalogMode=0;state.modalEditMode=v?.activeMode||0;
+        $('catalogPicker').hidden=Boolean(v);
+        $('vSourceInfo').hidden=!v?.source;
+        $('vSourceInfo').textContent=v?.source ? [v.source,v.catalogDate,v.note].filter(Boolean).join(' · ') : '';
+        if(!v){$('catalogSearch').value='';populateCatalog();}
         state.modalUnit = 'l100';
         $('unitL100').classList.add('active');
         $('unitKmL').classList.remove('active');
@@ -5685,26 +5824,30 @@ function routeDetail(parsed) {
           $('vModalTitle').textContent = 'Modifica auto';
           $('vEditId').value = v.id;
           $('vName').value = v.name;
+          $('vYear').value = v.year ?? v.catalogDate ?? '';
           $('vPlate').value = v.plate || '';
-          $('vFuel').value = v.fuel.split(' ')[0];
+          $('vFuel').value = v.fuel==='Ibrida' ? 'Ibrida' : v.fuel;
+          $('vUnit').value=v.energyUnit==='m³'?'m³':'kg';
           $('vTollClass').value = getVehicleTollClass(v);
-          const unit = getEnergyUnit(v);
-          const configured = unit === 'L' || v.energyUnit === unit;
-          $('vUrb').value = configured ? v.urb : '';
-          $('vExt').value = configured ? v.ext : '';
-          $('vAut').value = configured ? v.aut : '';
+          $('vUrb').value = v.urb ?? '';
+          $('vExt').value = v.ext ?? '';
+          $('vAut').value = v.aut ?? '';
+          $('vAvg').value = v.avg ?? '';
           state.modalColors = { c: v.accent || '#0077B6', c2: v.accent2 || '#06B6D4' };
           $('btnDeleteVehicle').style.display = state.vehicles.length > 1 ? 'inline-flex' : 'none';
         } else {
           $('vModalTitle').textContent = 'Aggiungi veicolo';
           $('vEditId').value = '';
           $('vName').value = '';
+          $('vYear').value = '';
           $('vPlate').value = '';
           $('vFuel').value = 'Benzina';
+          $('vUnit').value = 'kg';
           $('vTollClass').value = 'A';
           $('vUrb').value = '6.5';
           $('vExt').value = '5.2';
           $('vAut').value = '6.8';
+          $('vAvg').value = '';
           state.modalColors = { c: '#0077B6', c2: '#06B6D4' };
           $('btnDeleteVehicle').style.display = 'none';
         }
@@ -5916,8 +6059,9 @@ function routeDetail(parsed) {
         function updateFuelModel() {
           state.fuelMode = $('fuelFixed').checked ? 'fixed' : 'roads';
           const value = Number($('fuelFixedValue').value);
-          if (value >= 0.1 && value <= 100) state.fixedL100 = value;
-          else $('fuelFixedValue').value = state.fixedL100.toFixed(2);
+          if (validConsumption(value)) state.fixedL100 = value;
+          else if ($('fuelFixedValue').value.trim()==='') state.fixedL100=0;
+          else $('fuelFixedValue').value = state.fixedL100 ? state.fixedL100.toFixed(2) : '';
           $('fuelFixedValue').disabled = state.fuelMode !== 'fixed';
           saveEnergyProfile();
           if (state.lastResult && state.fuelPrice !== null) renderResults();
@@ -5985,11 +6129,29 @@ function routeDetail(parsed) {
         // Modale veicolo
         $('btnAddVehicle').addEventListener('click', () => openVehicleModal(null));
         $('btnEditVehicle').addEventListener('click', () => openVehicleModal(getActiveVehicle()));
+        $('btnEditEnergy').addEventListener('click', () => openVehicleModal(getActiveVehicle()));
+        $('energyMode').addEventListener('change', e => {
+          const v=state.vehicles.find(x=>x.id===state.selectedVehicleId);
+          const i=Number(e.target.value);
+          if(!v?.modes?.[i])return;
+          v.activeMode=i;
+          safeSet(STORAGE_KEYS.vehicles,state.vehicles);
+          renderVehicles();
+          if(state.lastResult)renderResults();
+        });
+        $('catalogSearch').addEventListener('input',()=>{
+          state.modalCatalog=null;state.modalCatalogMode=0;populateCatalog();
+        });
+        $('catalogChoice').addEventListener('change',selectCatalogEntry);
+        $('catalogMode').addEventListener('change',e=>{
+          state.modalCatalogMode=Number(e.target.value)||0;fillCatalogMode();
+        });
         $('btnCloseVModal').addEventListener('click', () => $('vehicleModal').classList.remove('open'));
         $('vehicleModal').addEventListener('click', (e) => { if (e.target === $('vehicleModal')) $('vehicleModal').classList.remove('open'); });
         $('unitL100').addEventListener('click', () => setUnit('l100'));
         $('unitKmL').addEventListener('click', () => setUnit('kml'));
         $('vFuel').addEventListener('change', () => syncModalEnergy(true));
+        $('vUnit').addEventListener('change', () => syncModalEnergy(true));
         ['vUrb','vExt','vAut'].forEach((id) => $(id).addEventListener('input', updateConvHints));
         document.querySelectorAll('.swatch').forEach((s) => {
           s.addEventListener('click', () => {
@@ -6000,34 +6162,62 @@ function routeDetail(parsed) {
         $('vehicleForm').addEventListener('submit', (e) => {
           e.preventDefault();
           const id = $('vEditId').value || `custom-${Date.now()}`;
-          let urb = parseFloat($('vUrb').value);
-          let ext = parseFloat($('vExt').value);
-          let aut = parseFloat($('vAut').value);
-          if (state.modalUnit === 'kml') {
-            urb = +(100 / urb).toFixed(2);
-            ext = +(100 / ext).toFixed(2);
-            aut = +(100 / aut).toFixed(2);
+          const fuel=$('vFuel').value;
+          if(!fuel){showToast('Seleziona l’alimentazione');return;}
+          if(!$('vName').value.trim()){showToast('Inserisci il nome del veicolo');return;}
+          const readConsumption=id=>{
+            if($(id).value.trim()==='')return null;
+            const n=Number($(id).value);
+            return state.modalUnit==='kml' && n>0 ? +(100/n).toFixed(2) : n;
+          };
+          const [urb,ext,aut,avg]=['vUrb','vExt','vAut','vAvg'].map(readConsumption);
+          if([urb,ext,aut,avg].some(n=>n!==null&&!validConsumption(n))){
+            showToast('Controlla i valori dei consumi');return;
           }
           const old = state.vehicles.find((x) => x.id === id);
+          const oldMode=vehicleMode(old);
+          const unit=getEnergyUnit({fuel,energyUnit:$('vUnit').value});
+          const selectedMode=old?.modes ? state.modalEditMode : state.modalCatalogMode;
+          const originalModes=old?.modes || state.modalCatalog?.modes || [];
+          const original=originalModes[selectedMode] || oldMode || {};
+          const mode={source:original.source||'',note:original.note||'',fuel,energyUnit:unit,urb,ext,aut,avg,
+            label:original.fuel===fuel && original.energyUnit===unit ? original.label : fuel+' · '+unit};
           const item = {
             id,
             brand: old ? old.brand : 'custom',
             name: $('vName').value.trim(),
             plate: $('vPlate').value.trim(),
-            power: $('vPlate').value.trim() || $('vFuel').value,
-            fuel: $('vFuel').value,
-            energyUnit: getEnergyUnit({fuel: $('vFuel').value}),
+            year:$('vYear').value.trim(),
+            power:$('vYear').value.trim() || old?.power || '',
+            ...mode,
             tollClass: $('vTollClass').value === 'B' ? 'B' : 'A',
-            urb, ext, aut,
-            avg: +((urb + ext + aut) / 3).toFixed(2),
             accent: state.modalColors.c,
             accent2: state.modalColors.c2
           };
-          if (!old || old.fuel !== item.fuel) {
-            state.energyProfiles[id] = {
-              unit: item.energyUnit, mode: 'roads', per100: item.avg, price: null
+          if(originalModes.length>1){
+            item.modes=originalModes.map((m,i)=>i===selectedMode?mode:{...m});
+            item.activeMode=selectedMode;
+          }
+          if(state.modalCatalog) {
+            item.catalogId=state.modalCatalog.id;
+            item.catalogDate=state.modalCatalog.date;
+            item.classHint=state.modalCatalog.classHint;
+          } else if(old?.catalogId) {
+            item.catalogId=old.catalogId;item.catalogDate=old.catalogDate;item.classHint=old.classHint;
+          }
+          const active=vehicleMode(item), profileKey=vehicleProfileKey(active);
+          if (!old || oldMode.fuel !== fuel || getEnergyUnit(oldMode)!==unit) {
+            state.energyProfiles[profileKey] = {
+              unit, mode:hasRoadConsumption(active)?'roads':'fixed',
+              per100:validConsumption(avg)?avg:0, price:null
             };
             safeSet('ecomove-energy-profiles-v1', state.energyProfiles);
+          } else {
+            const p=state.energyProfiles[profileKey];
+            if(p && p.mode==='fixed' && (p.per100===oldMode.avg || !validConsumption(p.per100))){
+              p.per100=validConsumption(avg)?avg:0;
+              safeSet('ecomove-energy-profiles-v1',state.energyProfiles);
+            }
           }
           const idx = state.vehicles.findIndex((x) => x.id === id);
           if (idx >= 0) state.vehicles[idx] = item;
